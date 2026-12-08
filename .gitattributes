@@ -1,0 +1,12 @@
+# 统一换行：仓库内一律 LF，检出到 Windows 也不用 CRLF，
+# 否则编辑器与打包工具（npm pack / Compress-Archive）会反复把文件标成已修改。
+* text=auto eol=lf
+
+# 二进制：不要做换行/编码转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.docx binary
+*.pdf binary
+*.zip binary
+*.tgz binary

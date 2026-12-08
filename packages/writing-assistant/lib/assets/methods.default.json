@@ -1,0 +1,78 @@
+[
+  {
+    "method_id": "pattern-case",
+    "name": "模式凝练型",
+    "source_examples": [],
+    "slots": [
+      "工作目标与总体模式",
+      "模式组成及机制",
+      "实施内容",
+      "特色做法",
+      "实际成效"
+    ],
+    "when_to_use": [
+      "已有稳定机制框架",
+      "实践材料能支持框架的组成要素"
+    ],
+    "do_not_use": [
+      "只有孤立活动",
+      "模式要素无事实支持"
+    ],
+    "required_evidence": [
+      "目标依据",
+      "机制运行实例",
+      "可核验成效"
+    ],
+    "skill": "ecnu-pattern-case"
+  },
+  {
+    "method_id": "problem-driven",
+    "name": "问题导向型",
+    "source_examples": [],
+    "slots": [
+      "问题背景与总体目标",
+      "主要问题",
+      "针对性举措",
+      "主要成果"
+    ],
+    "when_to_use": [
+      "有被确认的真实问题",
+      "能对应举措和结果"
+    ],
+    "do_not_use": [
+      "无真实问题证据",
+      "只为凑标题而假设问题"
+    ],
+    "required_evidence": [
+      "问题的实例或业务依据",
+      "举措与问题的映射",
+      "效果佐证"
+    ],
+    "skill": "ecnu-problem-driven"
+  },
+  {
+    "method_id": "experience-summary",
+    "name": "经验总结型",
+    "source_examples": [],
+    "slots": [
+      "背景与建设思路",
+      "特色举措",
+      "实际成效",
+      "案例启示"
+    ],
+    "when_to_use": [
+      "有实施经验和可复用做法",
+      "希望总结典型经验"
+    ],
+    "do_not_use": [
+      "项目仅在设想阶段",
+      "缺失真实成效却要求总结成功经验"
+    ],
+    "required_evidence": [
+      "机制举措",
+      "相关成果",
+      "可复用经验的事实依据"
+    ],
+    "skill": "ecnu-experience-summary"
+  }
+]

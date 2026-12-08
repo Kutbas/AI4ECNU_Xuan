@@ -1,0 +1,30 @@
+# 素材库：使用者自己的材料，绝不入库
+# 开发期库根就是本仓库根目录：导入的材料落在 catalog/ 与 corpus/，任务与导出落在 runtime/，
+# 导入箱默认在 inbox/。仓库只放插件代码，谁的材料留在谁的机器上。
+/catalog/
+/corpus/
+/inbox/
+/runtime/
+
+# 依赖与本地工具产物
+node_modules/
+.npm-cache/
+
+# 打包产物（npm pack / 分发的 zip 都从这里出，不入库）
+dist/
+*.tgz
+
+# 测试临时目录：每个用例在 tests/.tmp 下建一个独立小库
+tests/.tmp/
+
+# 本地探测脚本与临时截图
+.probe*.mjs
+docs/screenshots/tmp-*.png
+docs/tmp-*.png
+# 预览渲染的产物：node tools/preview-workbench.mjs 现场生成，不提交
+docs/screenshots/workbench.html
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

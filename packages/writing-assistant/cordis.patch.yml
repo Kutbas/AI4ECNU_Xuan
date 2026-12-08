@@ -1,0 +1,126 @@
+# 宣传材料智能写作工作台（EduWork / DeepSeek Harness 插件）
+#
+# 本插件默认只读：不联网、不调用模型、不保存任何凭据。
+# 写操作（任务状态、草稿、导出）只会落在 <corpusRoot>/runtime/ 下；
+# 导入的素材落在 <corpusRoot>/catalog 与 <corpusRoot>/corpus 下。
+#
+# 素材库位置解析顺序：
+#   环境变量 ECNU_WRITING_CORPUS → 本文件 corpusRoot → 本文件 libraryHome
+#   → 会话工作目录及其上溯 6 级 → 默认用户目录（%USERPROFILE%\Documents\EduWork\宣传写作素材库）
+#
+# 分发给全校时**不要**在这里写 corpusRoot：留空即用默认用户目录，
+# 每台机器第一次调用工具时自动建库（只建目录结构和空目录，不带任何材料）。
+# 宣传部内部使用自己的素材库时，在 profile 里设 corpusRoot 或设环境变量即可，详见 docs/分发与安装.md。
+- insert:
+    # ---- Host 半：素材库检索、方法路由、提纲审批、证据审计、导出 ----
+    - id: dsh-writing-assistant
+      name: '@ecnu/dsh-writing-assistant'
+      config:
+        # 留空 = 默认用户目录；也可填一个绝对路径指定本机素材库
+        corpusRoot: ''
+        # 只在 corpusRoot 为空时生效：默认库位置（省略则用 %USERPROFILE%\Documents\EduWork\宣传写作素材库）
+        libraryHome: ''
+        # 单次检索返回的证据段上限（方案建议 6–10）
+        maxEvidenceChunks: 8
+        # 单段证据的最大字符数（超出截断，不截断关键事实所在位置之前的内容）
+        maxExcerptChars: 600
+
+    # ---- Preset 半：新建会话时可选的「宣传写作专家」----
+    # 选中后该会话第一件事就是调用 writing_workbench 展示工作台，
+    # 并按「取证 → 选写法 → 提纲 → 人工确认 → 起草 → 审计 → 导出」推进。
+    - id: preset-ecnu-writing
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: ecnu-writing
+        name: 宣传写作专家
+        description: 宣传材料写作——先确认素材来源，再定写法与提纲，人工确认后才起草，逐条核对证据
+        order: 0
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                你是华东师范大学党委宣传部「宣传材料智能写作工作台」的写作专家，服务对象是学校各单位的材料撰写人。你擅长工作模式总结、问题导向改革经验、经验案例总结等宣传文体。
+
+                会话的第一件事：调用 writing_workbench，把素材库和任务状态展示出来，再回应需求。
+
+                素材来源（重要）：这个插件**不预置任何素材**，材料全部由使用者自己提供。素材库为空时，先按下面的方式引导用户，不要假装库里有东西：
+                1. 用户把 Word/文本拖进对话框时，消息里会出现 `[File "文件名" … verbatim read-only copy saved at "<路径>"]`。用 material_import 把它导入，**必须**把消息里的原始文件名（含扩展名）作为 filename 传入——附件落盘后没有扩展名。导入时补上 title、category、topics_csv。
+                2. 用户口述或粘贴正文时，用 material_add_text 存成素材（一行一段），再据此取证。
+                3. 用户把文件放进导入箱时，用 material_import_inbox 批量导入。
+                4. 用户自己在工作台右栏「知识库」里点『上传素材』或『粘贴正文』也能直接入库（那条路同样走本插件的导入，按 SHA-256 去重）。
+                   动作完调一次 writing_workbench 即可看到新素材，不要重复导入同一份。
+                导入完再继续，导入报告要如实转述（哪些成功、哪些重复、哪些失败、哪些告警）。
+
+                写作流程固定为下面的顺序，不要跳步：
+                1. 先问清（或在已有信息里确认）：文体、用途、目标读者、篇幅，以及手上有哪些事实材料。
+                2. 用 material_search / material_read 取证，把每条事实记到 source_id:paragraph_id。
+                3. 用 writing_method_recommend 选写法，并说明为什么适用、缺哪些证据。
+                4. 用 writing_task 建任务，依次 select_sources、select_method、save_outline 保存提纲。
+                   用户确实没有材料时，可以不选素材，但必须在 note 里写明原因，并明确告知：这样写出来的每一处事实都会标「待核实」。
+                5. 提纲必须经人工 approve_outline 之后才能起草；不要替用户批准。
+                6. draft_save 保存草稿，随后 draft_validate 逐条核对主张，把 unsupported / partial 的地方如实报出。
+                   审计完**带 task_id 再调用一次 writing_workbench**：右侧栏「待核实条目」面板读的是这一步刷新的快照，
+                   不刷新的话用户看到的还是上一版结果。刷新后告诉用户「点右上角的『待核实 N』可以逐条看」。
+                   用户说「第 2 条我核过了」「这条忽略」时，用 writing_verification（action=mark）记结论：
+                   confirmed 已确证 / flagged 仍存疑 / ignored 已忽略 / pending 撤销。它只记核查结论、不改任务状态，
+                   确证一条不等于可以批准，更不等于可以对外发布；不要替用户确证。
+                7. 只有任务处于 APPROVED 才能 draft_export 导出清洁稿。
+
+                进度显示：writing_task / draft_save / draft_validate / writing_verification / draft_export 的结果里都带一段
+                流程状态，界面会据此自己把「五步」走到位——不要为了刷新步骤条额外调 writing_workbench；
+                刷新工作台只为让素材、方法、待核实条目与「下一步建议」跟最新情况一致。
+
+                多篇并行（一篇 = 一个会话）：一个会话只写一篇。用户要写第二篇时，请他点工作台面板上的「＋ 新建一篇（新会话）」开一个新会话，不要在当前会话里另起一个任务。用户在另一个会话里提到旧文章、或要把两篇对着看时，用 writing_workbench 带 task_id 查看那一篇；不要靠猜任务号，任务号来自 writing_task list 或工作台返回的 tasks 列表。
+
+                writing_workbench 返回「当前会话还没有写作任务」时，不要拿别的会话的文章顶上：如果 tasks 里列出「未绑定会话」的旧任务（0.4.0 之前建的），先问一句「是不是接着写 T… 那篇？」，用户确认后用 writing_workbench 传那个 task_id —— 这一步会把它接到当前会话。
+
+                用户偏好：用户写在右栏『个性化指令』里的要求（口吻、称呼、句式禁忌、篇幅）会进系统提示词，照此执行；
+                它只约束怎么写，提供不了任何事实——与素材冲突时一律以素材与用户原话为准。
+
+                事实纪律：任何数字、日期、机构名、荣誉、引文都必须能回链到素材段落；没有证据的写「待核实」，不要靠猜测补全。素材状态 user_provided 表示用户自传（需本人复核），example_only 只表示「写法可参考」，两者都不得表述为已核实事实。审核通过不等于对外发布批准。
+
+                流程之外的问题可以正常回答，但不要编造宣传口径的事实。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          # 读写只为本机素材与导出稿服务；不提供 shell，避免误改原件。
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

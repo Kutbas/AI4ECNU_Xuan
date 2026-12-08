@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宣传写作专家 · 界面原型（2026-11-27 会议后修订）</title>
+<style>
+  :root {
+    --bg: #f4f5f4;
+    --panel: #ffffff;
+    --panel-2: #fafafa;
+    --line: #e2e3e5;
+    --line-strong: #cfd1d4;
+    --ink: #1f2328;
+    --ink-2: #5f6670;
+    --ink-3: #8b9199;
+    --red: #9d2b3d;
+    --red-soft: rgba(157, 43, 61, .08);
+    --blue: #2f6feb;
+    --blue-soft: rgba(47, 111, 235, .10);
+    --warn: #b07a1e;
+    --ok: #2f8f5b;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .04);
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --radius: 10px;
+  }
+  html[data-theme="dark"] {
+    --bg: #17181c;
+    --panel: #1d1f24;
+    --panel-2: #202227;
+    --line: #2b2e35;
+    --line-strong: #3a3d45;
+    --ink: #e7e8ea;
+    --ink-2: #a9aeb8;
+    --ink-3: #7f858f;
+    --red: #c4505f;
+    --red-soft: rgba(196, 80, 95, .14);
+    --blue: #6f9dff;
+    --blue-soft: rgba(111, 157, 255, .14);
+    --warn: #d3a04a;
+    --ok: #5cb98a;
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+
+  /* ── 原型控制条（不属于产品界面） ─────────────────────────── */
+  .proto {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 16px;
+    background: #23252b; color: #e6e7e9;
+    font-size: 12px;
+  }
+  html[data-theme="dark"] .proto { background: #0f1013; }
+  .proto .tag {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+    background: rgba(255,255,255,.12); border-radius: 4px; padding: 1px 6px;
+  }
+  .proto .seg { display: flex; gap: 4px; margin-left: 6px; }
+  .proto .seg button {
+    border: 1px solid rgba(255,255,255,.22); background: transparent; color: inherit;
+    border-radius: 6px; padding: 2px 9px; font-size: 12px; opacity: .78;
+  }
+  .proto .seg button.on { background: rgba(255,255,255,.16); opacity: 1; border-color: rgba(255,255,255,.4); font-weight: 600; }
+  .proto .spacer { flex: 1; }
+  .proto .hint { opacity: .6; }
+
+  /* ── 应用外壳：左栏 / 中间 / 右栏 ──────────────────────────── */
+  .app {
+    display: grid;
+    grid-template-columns: 212px minmax(0, 1fr) 316px;
+    height: calc(100vh - 38px);
+    min-height: 620px;
+  }
+  .app[data-right="off"] { grid-template-columns: 232px minmax(0, 1fr) 0; }
+  .app[data-right="off"] .right { display: none; }
+
+  /* 左栏 */
+  .rail { border-right: 1px solid var(--line); background: var(--panel-2); display: flex; flex-direction: column; min-height: 0; }
+  .rail-head { padding: 12px 14px 8px; display: flex; align-items: center; gap: 6px; }
+  .rail-head .brand { font-weight: 600; font-size: 13px; }
+  .rail-head .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+  .rail-sub { padding: 0 14px 8px; font-size: 11px; color: var(--ink-3); }
+  .rail-list { padding: 4px 8px 12px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+  .session {
+    padding: 7px 9px; border-radius: 8px; display: flex; flex-direction: column; gap: 1px;
+    border: 1px solid transparent;
+  }
+  .session:hover { background: rgba(128,128,128,.09); }
+  .session.on { background: var(--red-soft); border-color: rgba(157,43,61,.22); }
+  .session .t { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .session .m { font-size: 11px; color: var(--ink-3); }
+  .rail-foot { margin-top: auto; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }
+
+  /* 中间栏 */
+  .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+  .head { padding: 22px 28px 0; display: flex; align-items: flex-start; gap: 16px; }
+  .head h1 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  .head .sub { margin-top: 6px; font-size: 12px; color: var(--ink-3); max-width: 720px; }
+  .head .sub b { font-weight: 600; color: var(--ink-2); }
+  .head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .btn { border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; padding: 5px 11px; font-size: 12px; white-space: nowrap; }
+  .btn:hover { background: rgba(128,128,128,.1); }
+  .btn.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.small { padding: 2px 8px; font-size: 11px; }
+
+  .collect {
+    margin: 14px 28px 0; padding: 7px 12px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--panel); display: flex; align-items: center; gap: 8px;
+    font-size: 11.5px; color: var(--ink-2);
+  }
+  .collect .k { color: var(--red); font-weight: 700; white-space: nowrap; }
+  .collect code { font-family: var(--mono); font-size: 11px; background: rgba(128,128,128,.12); border-radius: 4px; padding: 0 4px; }
+
+  .stage { flex: 1; min-height: 0; overflow: auto; padding: 16px 28px 8px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* 首页态：引导 */
+  .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .step-card {
+    border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius);
+    padding: 10px 11px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow);
+  }
+  .step-card .n { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); letter-spacing: .06em; }
+  .step-card .h { font-size: 12.5px; font-weight: 600; }
+  .step-card .d { font-size: 11px; color: var(--ink-3); line-height: 1.5; }
+  .step-card .who { margin-top: 2px; font-size: 10.5px; color: var(--blue); }
+  .step-card.gate { border-color: rgba(157,43,61,.28); background: var(--red-soft); }
+
+  .recent { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 4px 0; box-shadow: var(--shadow); }
+  .recent .row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px dashed var(--line); }
+  .recent .row:last-child { border-bottom: none; }
+  .recent .row .tt { font-size: 12.5px; }
+  .recent .row .meta { margin-left: auto; font-size: 11px; color: var(--ink-3); }
+
+  /* 会话态：对话流 */
+  .turn { display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+  .turn .who { font-size: 11px; color: var(--ink-3); }
+  .bubble { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; font-size: 12.5px; }
+  .turn.user .bubble { background: var(--blue-soft); border-color: rgba(47,111,235,.22); }
+
+  /* 素材引用 chip：点开 → 上拉框 / 终端式框 */
+  .cite {
+    display: inline-flex; align-items: baseline; gap: 2px; vertical-align: baseline;
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.5;
+    border: 1px solid rgba(47,111,235,.35); background: var(--blue-soft); color: var(--blue);
+    border-radius: 4px; padding: 0 4px; margin: 0 1px; cursor: pointer;
+  }
+  .cite.warn { border-color: rgba(176,122,30,.45); background: rgba(176,122,30,.10); color: var(--warn); }
+  .cite:hover { filter: brightness(.96); }
+
+  /* 底部：五步步骤条 + 输入框 */
+  .foot { padding: 0 28px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .steps {
+    border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius);
+    padding: 7px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; box-shadow: var(--shadow);
+    font-size: 11.5px;
+  }
+  .steps .lab { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--ink-3); margin-right: 2px; }
+  .stp { display: flex; align-items: center; gap: 5px; padding: 1px 6px; border-radius: 5px; white-space: nowrap; color: var(--ink-3); }
+  .stp .i { font-family: var(--mono); font-size: 10px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); }
+  .stp.done { color: var(--ink-2); }
+  .stp.done .i { border-color: var(--ok); color: var(--ok); }
+  .stp.now { color: var(--ink); background: var(--blue-soft); font-weight: 600; }
+  .stp.now .i { border-color: var(--blue); color: #fff; background: var(--blue); }
+  .stp.lock { opacity: .55; }
+  .steps .bar { flex: 1; min-width: 18px; height: 1px; background: var(--line-strong); }
+  .steps .gate { margin-left: auto; font-size: 10.5px; color: var(--red); border: 1px solid rgba(157,43,61,.28); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+
+  .composer {
+    border: 1px solid var(--line-strong); background: var(--panel); border-radius: var(--radius);
+    padding: 9px 11px 8px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow);
+  }
+  .composer .ph { color: var(--ink-3); font-size: 12.5px; }
+  .composer .row { display: flex; align-items: center; gap: 8px; }
+  .composer .chip { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11px; color: var(--ink-2); }
+  .composer .send { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; background: var(--blue); color: #fff; border: none; display: grid; place-items: center; font-size: 13px; }
+  .composer .model { font-size: 11px; color: var(--ink-3); font-family: var(--mono); }
+
+  /* 右栏：三个入口 + 面板 */
+  .right { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  .entries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); }
+  .entry {
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2);
+    padding: 7px 6px; display: flex; flex-direction: column; gap: 2px; text-align: left;
+  }
+  .entry .n { font-size: 12px; font-weight: 600; }
+  .entry .s { font-size: 10px; color: var(--ink-3); }
+  .entry.on { border-color: rgba(157,43,61,.35); background: var(--red-soft); }
+  .entry.off { opacity: .62; cursor: not-allowed; }
+  .entry .badge { align-self: flex-start; font-size: 10px; color: var(--warn); border: 1px solid rgba(176,122,30,.4); border-radius: 999px; padding: 0 5px; }
+  .right-head { padding: 10px 12px 6px; display: flex; align-items: center; gap: 6px; }
+  .right-head h2 { font-size: 12.5px; font-weight: 600; }
+  .right-head .count { font-size: 11px; color: var(--warn); }
+  .right-body { padding: 0 12px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+  .vitem { border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; display: flex; flex-direction: column; gap: 4px; background: var(--panel-2); }
+  .vitem .top { display: flex; align-items: center; gap: 6px; }
+  .vitem .k { font-size: 10.5px; border-radius: 999px; padding: 0 6px; border: 1px solid; }
+  .vitem .k.conflict { color: var(--warn); border-color: rgba(176,122,30,.45); }
+  .vitem .k.unsupported { color: var(--red); border-color: rgba(157,43,61,.45); }
+  .vitem .k.human { color: var(--blue); border-color: rgba(47,111,235,.45); }
+  .vitem .claim { font-size: 12px; }
+  .vitem .ev { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); border-left: 2px solid var(--line-strong); padding-left: 6px; }
+  .vitem .act { display: flex; gap: 6px; }
+  .empty { padding: 14px 12px; font-size: 11.5px; color: var(--ink-3); }
+
+  /* 上拉框 / 终端式框 */
+  .sheet-wrap { position: fixed; inset: 0; display: none; z-index: 40; }
+  .sheet-wrap.on { display: block; }
+  .sheet-wrap .mask { position: absolute; inset: 0; background: rgba(12, 14, 18, .38); }
+  .sheet {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: min(860px, 94vw); max-height: 62vh; display: flex; flex-direction: column;
+    background: var(--panel); border: 1px solid var(--line); border-bottom: none;
+    border-radius: 12px 12px 0 0; box-shadow: 0 -8px 28px rgba(16, 24, 40, .18);
+  }
+  .sheet .grip { width: 38px; height: 4px; border-radius: 999px; background: var(--line-strong); margin: 7px auto 0; }
+  .sheet .sh { padding: 8px 14px 6px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+  .sheet .sh .tt { font-size: 12.5px; font-weight: 600; }
+  .sheet .sh .src { font-family: var(--mono); font-size: 11px; color: var(--blue); }
+  .sheet .sh .x { margin-left: auto; border: none; background: transparent; font-size: 15px; color: var(--ink-3); }
+  .sheet .term {
+    margin: 10px 14px; padding: 9px 11px; border-radius: 8px;
+    background: #14161a; color: #d7dbe0; border: 1px solid #22252b;
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.75; white-space: pre-wrap;
+    overflow: auto; max-height: 30vh;
+  }
+  .sheet .term .dim { color: #7d848d; }
+  .sheet .term .hl { color: #ffd479; }
+  .sheet .term .ok { color: #6fd39a; }
+  .sheet .term .bad { color: #ff8a8a; }
+  .sheet .foot-row { padding: 0 14px 12px; display: flex; align-items: center; gap: 8px; }
+  .sheet .foot-row .note { font-size: 11px; color: var(--ink-3); }
+  .sheet .foot-row .sp { flex: 1; }
+
+  @media (max-width: 1180px) {
+    .app { grid-template-columns: 200px minmax(0, 1fr) 300px; }
+    .hero { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto">
+  <span class="tag">原型 · 2026-11-27 会议后修订</span>
+  <span class="seg" id="views">
+    <button data-view="home" class="on">① 首页（写作会话入口）</button>
+    <button data-view="session">② 会话中 · 第 3 步</button>
+  </span>
+  <span class="seg">
+    <button id="toggleRight">右栏 开/关</button>
+    <button id="toggleTheme">深/浅色</button>
+    <button id="openSheet">素材引用上拉框</button>
+  </span>
+  <span class="spacer"></span>
+  <span class="hint">点引用角标、右栏入口、步骤条都有反馈；这是静态原型，不接后端。</span>
+</div>
+
+<div class="app" id="app" data-right="on">
+
+  <!-- 左栏：写作会话（沿用系统会话列表，只做“写作会话”聚合视图） -->
+  <aside class="rail">
+    <div class="rail-head"><span class="dot"></span><span class="brand">宣传写作专家</span></div>
+    <div class="rail-sub">写作会话</div>
+    <div class="rail-list" id="sessions">
+      <div class="session on"><span class="t">party-writing</span><span class="m">空白会话</span></div>
+      <div class="session"><span class="t">校运动会工作报告提纲生成</span><span class="m">已保存 · 提纲待确认</span></div>
+      <div class="session"><span class="t">我打算写一份工作报告，是我…</span><span class="m">已保存 · 草稿 2 版</span></div>
+      <div class="session"><span class="t">主题党日活动的宣传稿</span><span class="m">已保存 · 待核实 3</span></div>
+      <div class="session"><span class="t">华东师大研讨会工作报告提纲</span><span class="m">已保存</span></div>
+    </div>
+    <div class="rail-foot">一篇 = 一个会话；会话里挂着同一套素材库。</div>
+  </aside>
+
+  <!-- 中间栏 -->
+  <main class="center">
+    <div class="head">
+      <div>
+        <h1>今天你需要写作什么材料？</h1>
+        <div class="sub">
+          专用写作工作区：会话列表、消息、草稿、附件与输入框都走 DSH 原生能力；
+          提纲审阅与确认由 <b>Host 门禁</b>按主会话执行。
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="btn">重新校验资源</button>
+        <button class="btn primary">新建写作会话</button>
+      </div>
+    </div>
+
+    <div class="collect">
+      <span class="k">收集素材</span>
+      <span>把素材直接发到下方输入框，用单独一行「形式：通知」说明作文形式（也支持报告、总结、讲话稿等）。</span>
+    </div>
+
+    <!-- 首页态 -->
+    <section class="stage" id="view-home">
+      <div class="hero">
+        <div class="step-card gate">
+          <span class="n">STEP 1</span>
+          <span class="h">明确任务 · 定文体</span>
+          <span class="d">命题作文：什么场合、给谁看、写多少。</span>
+          <span class="who">人 + AI</span>
+        </div>
+        <div class="step-card">
+          <span class="n">STEP 2</span>
+          <span class="h">收集素材 · 标引用</span>
+          <span class="d">AI 自找素材，逐条挂到素材库；带出处。</span>
+          <span class="who">AI 找 · 人核</span>
+        </div>
+        <div class="step-card">
+          <span class="n">STEP 3</span>
+          <span class="h">拟定提纲</span>
+          <span class="d">2~3 级，先给带引用的大致提纲，再落细。</span>
+          <span class="who">人确认才放行</span>
+        </div>
+        <div class="step-card">
+          <span class="n">STEP 4</span>
+          <span class="h">撰写初稿</span>
+          <span class="d">初稿始终是待修订、待审查的材料。</span>
+          <span class="who">AI 起草</span>
+        </div>
+        <div class="step-card">
+          <span class="n">STEP 5</span>
+          <span class="h">征求意见</span>
+          <span class="d">向人（领导/同事/同行）与向 AI 双向核查，交叉验证。</span>
+          <span class="who">人多智能体审</span>
+        </div>
+      </div>
+
+      <div class="recent">
+        <div class="row"><span class="tt">校运动会工作报告提纲生成</span><span class="meta">提纲待确认 · 12 分钟前</span></div>
+        <div class="row"><span class="tt">我打算写一份工作报告，是学校…</span><span class="meta">草稿 2 版 · 昨天</span></div>
+        <div class="row"><span class="tt">主题党日活动的宣传稿</span><span class="meta">待核实 3 条 · 11 月 25 日</span></div>
+      </div>
+    </section>
+
+    <!-- 会话态 -->
+    <section class="stage" id="view-session" style="display:none">
+      <div class="turn user">
+        <span class="who">你</span>
+        <div class="bubble">写一份校运动会工作报告，形式：报告。读者是校领导，2000 字左右。</div>
+      </div>
+      <div class="turn">
+        <span class="who">宣传写作专家 · 第 3 步（拟定提纲）</span>
+        <div class="bubble">
+          大致提纲如下，每条后面的角标是素材出处——点开可看原文段落，认为不对可以换来源：
+          <br>一、总体情况（参与人数 <span class="cite" data-src="S001 · P0007">S001·P7</span>，项目数 <span class="cite warn" data-src="S002 · P0012（与 S001 差 1 项）">S002·P12</span>）
+          <br>二、主要做法（三级：组织、宣传、保障）
+          <br>三、成效与不足 <span class="cite" data-src="S003 · P0004">S003·P4</span>
+          <br>四、下一步打算
+          <div style="margin-top:6px;color:var(--ink-3);font-size:11px">提纲确认后才会进入第 4 步（写初稿）；当前未确认，起草被 Host 门禁挡住。</div>
+        </div>
+      </div>
+      <div class="turn user">
+        <span class="who">你</span>
+        <div class="bubble">第二条「项目数」两个来源不一致，先按 S001 的写，把 S002 标出来待核实。</div>
+      </div>
+    </section>
+
+    <!-- 底部：五步步骤条 + 输入框 -->
+    <div class="foot">
+      <div class="steps" id="steps">
+        <span class="lab">STEP</span>
+        <span class="stp done" data-step="1"><span class="i">✓</span>明确任务</span>
+        <span class="bar"></span>
+        <span class="stp done" data-step="2"><span class="i">✓</span>收集素材</span>
+        <span class="bar"></span>
+        <span class="stp now" data-step="3"><span class="i">3</span>拟定提纲</span>
+        <span class="bar"></span>
+        <span class="stp lock" data-step="4"><span class="i">4</span>撰写初稿</span>
+        <span class="bar"></span>
+        <span class="stp lock" data-step="5"><span class="i">5</span>征求意见</span>
+        <span class="gate">Host 门禁 · 不可跳步</span>
+      </div>
+
+      <div class="composer">
+        <div class="ph">发消息或创建任务， / 调用指令， @ 文件或对话</div>
+        <div class="row">
+          <span class="chip">＋</span>
+          <span class="chip">工作区内修改 ▾</span>
+          <span class="model" style="margin-left:auto">ecnu-max · High</span>
+          <button class="send">↑</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右栏 -->
+  <aside class="right">
+    <div class="entries" id="entries">
+      <button class="entry off" data-pane="kb"><span class="n">知识库</span><span class="s">素材与范文</span><span class="badge">未接入</span></button>
+      <button class="entry on" data-pane="audit"><span class="n">审查报告</span><span class="s">待核实 3 条</span></button>
+      <button class="entry" data-pane="pref"><span class="n">个性化指令</span><span class="s">文风与禁忌</span></button>
+    </div>
+    <div class="right-head"><h2 id="paneTitle">审查报告</h2><span class="count" id="paneCount">待核实 3</span></div>
+    <div class="right-body" id="paneBody"></div>
+  </aside>
+</div>
+
+<!-- 上拉框：素材引用（终端式） -->
+<div class="sheet-wrap" id="sheet">
+  <div class="mask" data-close="1"></div>
+  <div class="sheet">
+    <div class="grip"></div>
+    <div class="sh">
+      <span class="tt">素材出处</span>
+      <span class="src" id="sheetSrc">S001 · P0007</span>
+      <span style="font-size:11px;color:var(--ink-3)">机器定位的来源必须人工确认</span>
+      <button class="x" data-close="1">✕</button>
+    </div>
+    <div class="term" id="sheetTerm"></div>
+    <div class="foot-row">
+      <span class="note">确认后这条引用才进定稿；确认不代表事实无误，只表示你看过原文。</span>
+      <span class="sp"></span>
+      <button class="btn small">换来源</button>
+      <button class="btn small">标为待核实</button>
+      <button class="btn small primary">确认这条引用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (sel) => document.querySelector(sel)
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel))
+
+  // 首页 / 会话态切换
+  $$('#views button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#views button').forEach(b => b.classList.toggle('on', b === btn))
+      const v = btn.dataset.view
+      $('#view-home').style.display = v === 'home' ? '' : 'none'
+      $('#view-session').style.display = v === 'session' ? '' : 'none'
+      if (v === 'home') setStep(1, 'pending')
+    })
+  })
+
+  // 右栏开关 / 主题
+  $('#toggleRight').addEventListener('click', () => {
+    const app = $('#app')
+    app.dataset.right = app.dataset.right === 'on' ? 'off' : 'on'
+  })
+  $('#toggleTheme').addEventListener('click', () => {
+    const html = document.documentElement
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'
+  })
+
+  // 步骤条
+  function setStep(n) {
+    $$('#steps .stp').forEach(el => {
+      const i = Number(el.dataset.step)
+      el.classList.toggle('done', i < n)
+      el.classList.toggle('now', i === n)
+      el.classList.toggle('lock', i > n)
+      el.querySelector('.i').textContent = i < n ? '✓' : String(i)
+    })
+  }
+  $$('#steps .stp').forEach(el => el.addEventListener('click', () => setStep(Number(el.dataset.step))))
+
+  // 右栏三个入口
+  const PANES = {
+    kb: { title: '知识库', count: '未接入', body: `
+      <div class="empty">
+        校内范文与公文模板还没接进来。<br>
+        接入后这里按「文体 / 场景 / 年份」检索，条目可以直接拖进对话当素材。
+      </div>` },
+    audit: { title: '审查报告', count: '待核实 3', body: `
+      <div class="vitem">
+        <div class="top"><span class="k conflict">冲突待裁定</span><span style="font-size:11px;color:var(--ink-3)">项目数</span></div>
+        <div class="claim">S001 记 42 项，S002 记 41 项。</div>
+        <div class="ev">S001·P7「共设 42 个项目」／ S002·P12「41 个项目」</div>
+        <div class="act"><button class="btn small">看两处原文</button><button class="btn small">按 S001 定</button></div>
+      </div>
+      <div class="vitem">
+        <div class="top"><span class="k unsupported">无出处</span><span style="font-size:11px;color:var(--ink-3)">参与人数</span></div>
+        <div class="claim">「参与师生 3200 余人」在引用段落里查不到。</div>
+        <div class="ev">S003·P4 只写了「三千余人次」</div>
+        <div class="act"><button class="btn small">补出处</button><button class="btn small">改成「三千余人次」</button></div>
+      </div>
+      <div class="vitem">
+        <div class="top"><span class="k human">需人工确认</span><span style="font-size:11px;color:var(--ink-3)">评价性表述</span></div>
+        <div class="claim">「取得历史最好成绩」属判断，机器不能核。</div>
+        <div class="ev">—</div>
+        <div class="act"><button class="btn small">保留并署名</button><button class="btn small">删掉</button></div>
+      </div>
+      <div class="empty">审完的条目会写进审查稿；导出清洁稿时只保留可核实内容。</div>` },
+    pref: { title: '个性化指令', count: '', body: `
+      <div class="empty">
+        按人保存的写作偏好：<br>
+        · 文风：机关公文体，短句，不用「赋能」「抓手」<br>
+        · 忌口：不写排名，不写未公开数据<br>
+        · 署名与落款格式<br>
+        这些指令只影响写法，不改事实判断。
+      </div>` },
+  }
+  function openPane(key) {
+    const pane = PANES[key]
+    if (!pane) return
+    $('#paneTitle').textContent = pane.title
+    $('#paneCount').textContent = pane.count
+    $('#paneBody').innerHTML = pane.body
+    $$('#entries .entry').forEach(el => el.classList.toggle('on', el.dataset.pane === key))
+  }
+  $$('#entries .entry').forEach(el => {
+    el.addEventListener('click', () => {
+      if (el.classList.contains('off')) return
+      openPane(el.dataset.pane)
+    })
+  })
+  openPane('audit')
+
+  // 上拉框
+  function openSheet(src, warn) {
+    $('#sheetSrc').textContent = src || 'S001 · P0007'
+    $('#sheetTerm').innerHTML = warn
+      ? `<span class="dim">$ 打开 S002 · P0012 …</span>
+<span class="dim">──────────────────────────────────</span>
+本次校运会共设 <span class="hl">41 个项目</span>，其中田径 26 项、趣味 15 项。
+
+<span class="bad">! 与 S001·P0007「共设 42 个项目」不一致</span>
+<span class="dim">  两处都保留原文，由人裁定用哪个；系统不替你选。</span>
+<span class="dim">──────────────────────────────────</span>
+<span class="dim">状态：机器定位 · 待人工确认</span>`
+      : `<span class="dim">$ 打开 S001 · P0007 …</span>
+<span class="dim">──────────────────────────────────</span>
+本次校运会共设 <span class="hl">42 个项目</span>，其中田径 27 项、趣味 15 项；
+参赛师生 <span class="hl">3180 人</span>，覆盖 28 个院系。
+
+<span class="ok">✓ 引用的两个硬事实都在本段命中</span>
+<span class="dim">──────────────────────────────────</span>
+<span class="dim">来源：校体〔2026〕7 号 · 第 2 段 · 导入于 11-25</span>`
+    $('#sheet').classList.add('on')
+  }
+  $('#openSheet').addEventListener('click', () => openSheet('S001 · P0007', false))
+  $$('.cite').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation()
+    openSheet(el.dataset.src, el.classList.contains('warn'))
+  }))
+  $$('[data-close]').forEach(el => el.addEventListener('click', () => $('#sheet').classList.remove('on')))
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sheet').classList.remove('on') })
+</script>
+</body>
+</html>
