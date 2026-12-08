@@ -207,10 +207,24 @@ node tools/preview-workbench.mjs     # 输出 docs/screenshots/workbench.html
 - `tests/host-contract.test.mjs` 需要 `packages/writing-assistant/node_modules/@deepseek-ai/dsh-tools`（发行版 DSH 只有 dist，可从 `<EduWork 安装目录>\App\resources\product\d\node_modules` 复制），缺失时该文件整体 skip；
 - `tools/preview-workbench.mjs` 需要 `react` / `react-dom` 18（同上，开发期复制进 `node_modules`）。
 
+## 参与开发
+
+想一起加功能，先看 **[CONTRIBUTING.md](CONTRIBUTING.md)**（三分钟上手、分支与提交约定、四个"从哪下手"的入口、PR 自查清单），代码怎么分层看 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
+
+最短路径：
+
+```powershell
+git clone <仓库地址> && cd ecnu-writing-harness-starter
+node tests/run-all.mjs        # 不需要 npm install
+```
+
+协作约定一句话：**一次 PR 只做一件事；判定逻辑进 `lib/core/` 并配测试；素材、生成物、本机路径一律不带进仓库。**
+
 ## 文档索引
 
 | 文档 | 看什么 |
 | --- | --- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | **参与开发**：跑测试、分支与提交、加功能从哪下手、PR 自查 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | **架构与代码导读**：分层、数据模型、状态机、审计规则、扩展点、已知技术债 |
 | [packages/writing-assistant/README.md](packages/writing-assistant/README.md) | 插件全貌：工具约束、界面结构、路由、安全边界、目录 |
 | [docs/TECHNICAL_PLAN.md](docs/TECHNICAL_PLAN.md) | 技术方案：架构决策、数据模型、禁止事项、验收口径 |
@@ -225,6 +239,7 @@ node tools/preview-workbench.mjs     # 输出 docs/screenshots/workbench.html
 
 - 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.1.0**；
 - **0.1.x 是开发期编号**：行为有变化就升位（`0.1.0 → 0.1.1`），攒到一次可对外分发的里程碑再谈 `0.2.0`；
+- 分支：`main` 是开发主线，远端当前为 `dev/writing-assistant`（试水）；`v0.1.0` 是这一次入库的标签；
 - 仓库从这里重新起算：此前流通过的 `0.1.0`–`0.8.0` 试装包是仓库外的打包产物（`dist/`，不入库），编号不再沿用；
 - 发布前照 [docs/分发与安装.md](docs/分发与安装.md) §八 的检查清单过一遍：`corpusRoot` 必须为空、包里不能出现 `catalog/` `corpus/`、默认方法库不能引用素材编号；
 - 更新已装插件必须**先移除再安装**（`remove_bundle` → `install_bundle` → 重启），同名包重复安装会返回 `already-installed`。
