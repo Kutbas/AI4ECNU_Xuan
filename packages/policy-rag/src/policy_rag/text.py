@@ -1,4 +1,8 @@
-"""把爬虫归档的一篇文档转成入库用的文本：元数据头 + 正文段落。"""
+"""把爬虫归档的一篇文档转成入库用的文本：元数据头 + 正文段落。
+
+正文有两种来源：正常归档里页面转成的 PDF；转换接口失败的老页面，爬虫改存了详情页快照
+（page.html），从快照里取。
+"""
 
 from __future__ import annotations
 
@@ -6,9 +10,14 @@ import re
 import sqlite3
 from pathlib import Path
 
+from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
 from .config import BODY_SUFFIX
+
+#: 兜底归档里详情页快照的文件名，以及页面上放正文内容的容器
+PAGE_SNAPSHOT = "page.html"
+CONTENT_SELECTOR = "#downloadContent"
 
 #: 行末出现这些符号，就认为这一行是段落的最后一行
 _PARAGRAPH_END = re.compile(r"[。！？；：”」』）)]$")
@@ -35,6 +44,34 @@ def extract_pdf_text(path: Path) -> str:
         return "".join(page.extract_text() or "" for page in reader.pages)
     except Exception:  # noqa: BLE001 - 单个文件解析失败不应中断整批入库
         return ""
+
+
+def extract_page_html_text(doc_dir: Path) -> str:
+    """从兜底归档的页面快照里取正文；没有快照或页面结构不符时返回空串。
+
+    正文在 #downloadContent 里：标题一个 h1，其余按段落，一个块一行。
+    """
+    page = doc_dir / PAGE_SNAPSHOT
+    if not page.is_file():
+        return ""
+    try:
+        soup = BeautifulSoup(
+            page.read_text(encoding="utf-8", errors="replace"), "html.parser"
+        )
+    except Exception:  # noqa: BLE001 - 单个文件解析失败不应中断整批入库
+        return ""
+    container = soup.select_one(CONTENT_SELECTOR)
+    if container is None:
+        return ""
+    for tag in container.find_all(["script", "style"]):
+        tag.decompose()
+    blocks = []
+    for tag in container.find_all(["h1", "p"]):
+        # 标题里的 <br> 和段落里的 <FONT> 不该把文字隔开，所以不留空隙地拼
+        text = "".join(tag.stripped_strings)
+        if text:
+            blocks.append(text)
+    return "\n".join(blocks)
 
 
 def normalize_paragraphs(raw: str) -> str:
@@ -69,13 +106,15 @@ def title_of(row: sqlite3.Row) -> str:
 
 
 def build_document_text(row: sqlite3.Row, files_dir: Path) -> str:
-    """拼出入库文本；没有正文 PDF、或正文提不出文字时返回空串。"""
+    """拼出入库文本；既没有正文 PDF、快照里也取不到正文时返回空串。"""
     if not row["dir_path"]:
         return ""
-    body = find_body_pdf(files_dir / row["dir_path"])
-    if body is None:
-        return ""
-    content = normalize_paragraphs(extract_pdf_text(body))
+    doc_dir = files_dir / row["dir_path"]
+    body = find_body_pdf(doc_dir)
+    if body is not None:
+        content = normalize_paragraphs(extract_pdf_text(body))
+    else:
+        content = extract_page_html_text(doc_dir)
     if not content:
         return ""
     header = (

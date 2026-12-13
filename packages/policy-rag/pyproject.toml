@@ -5,6 +5,7 @@ description = "基于 LightRAG 的政策文件检索问答：把 policy-document
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
     "pypdf>=6.1.0",
     "python-dotenv>=1.0.0",
 ]
