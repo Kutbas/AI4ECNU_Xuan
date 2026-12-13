@@ -1,0 +1,16 @@
+# 运行数据：各模块的 data/ 一律不入库（全量数据另放在仓库之外，用 --data-dir 指定）
+data/
+
+# 本地凭据（模型 / 嵌入的 API Key 等），仓库里只留 .env.example
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+
+# 系统文件
+.DS_Store
+Thumbs.db

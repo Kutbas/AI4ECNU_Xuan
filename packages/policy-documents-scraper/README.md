@@ -39,6 +39,8 @@ nohup uv run scraper run --full > /dev/null 2>&1 &
 
 > 全量约 13200+ 篇文档，默认 1s 请求间隔下预计 **15~24 小时**；之后每轮增量只需几分钟。
 > 全量数据量预计 10~40 GiB，本地开发默认 50 GiB 阈值可能在中后段触发停止，属预期行为。
+> 全量数据放在仓库之外的大盘或移动硬盘上时，用 `--data-dir PATH` 指定数据目录，
+> 状态库、归档文件和日志都会落在那里（见 [数据约定](../../docs/DATA_CONTRACT.md)）。
 
 ## 命令说明
 
@@ -106,7 +108,7 @@ data/
 ### 方式一：内置 loop 模式（最简单）
 
 ```bash
-cd /opt/PolicyDocumentsScraper
+cd /opt/AI4ECNU_Xuan/packages/policy-documents-scraper
 nohup uv run scraper loop --interval 21600 --max-disk-gb 0 \
     >> data/logs/loop.out 2>&1 &
 ```
@@ -116,7 +118,7 @@ nohup uv run scraper loop --interval 21600 --max-disk-gb 0 \
 ```bash
 crontab -e
 # 每 6 小时抓取一轮增量（生产环境不限磁盘）
-0 */6 * * * cd /opt/PolicyDocumentsScraper && /usr/local/bin/uv run scraper run --max-disk-gb 0 >> data/logs/cron.log 2>&1
+0 */6 * * * cd /opt/AI4ECNU_Xuan/packages/policy-documents-scraper && /usr/local/bin/uv run scraper run --max-disk-gb 0 >> data/logs/cron.log 2>&1
 ```
 
 ### 方式三：systemd（推荐生产环境）
@@ -130,7 +132,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/PolicyDocumentsScraper
+WorkingDirectory=/opt/AI4ECNU_Xuan/packages/policy-documents-scraper
 ExecStart=/usr/local/bin/uv run scraper run --full --max-disk-gb 0
 TimeoutStartSec=infinity
 ```
@@ -171,7 +173,7 @@ sha256sum dist/moe_policy_data_*.tar.gz > dist/moe_policy_data_$(date +%Y%m%d).t
 scp dist/moe_policy_data_*.tar.gz* user@server:/tmp/
 
 # 3) 服务器上校验并解压到项目 data 目录
-cd /opt/PolicyDocumentsScraper
+cd /opt/AI4ECNU_Xuan/packages/policy-documents-scraper
 sha256sum -c /tmp/moe_policy_data_*.sha256          # 校验完整性
 mkdir -p data && tar -xzf /tmp/moe_policy_data_*.tar.gz -C data
 
