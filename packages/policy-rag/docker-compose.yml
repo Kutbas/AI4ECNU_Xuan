@@ -1,0 +1,82 @@
+# 政策文件 LightRAG 服务：LightRAG API Server + PostgreSQL（pgvector）。
+#
+# 首次使用：cp .env.example .env，填好之后 docker compose up -d。
+# 运行数据在 ./data（本服务器上是软链接，指向移动硬盘）；
+# 数据库卷在根盘——NTFS 挂载的属主和权限是写死的，放不了 PostgreSQL 的数据目录。
+
+services:
+  lightrag:
+    image: ghcr.io/hkuds/lightrag:latest
+    container_name: policy-rag
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      # 只绑本机；对外访问经 1Panel 的 OpenResty 反代
+      - "127.0.0.1:9621:9621"
+    volumes:
+      # create_host_path: false —— 目录不存在就拒绝启动。data 是指向移动硬盘的软链接，
+      # 硬盘没挂上时不能让 Docker 在根盘上现建目录把数据写进去。
+      - type: bind
+        source: ./data/rag_storage
+        target: /app/data/rag_storage
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/inputs
+        target: /app/data/inputs
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/prompts
+        target: /app/data/prompts
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.env
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      # 容器里的路径和主机上不同，这里覆盖 .env 里的同名字段
+      HOST: "0.0.0.0"
+      PORT: "9621"
+      WORKING_DIR: "/app/data/rag_storage"
+      INPUT_DIR: "/app/data/inputs"
+      PROMPT_DIR: "/app/data/prompts"
+      POSTGRES_HOST: "postgres"
+      POSTGRES_PORT: "5432"
+      # 信任反代传来的 X-Forwarded-Proto 等头：HTTPS 在 1Panel 的 OpenResty 那层就结束了，
+      # 不这样的话服务端以为自己跑在 http 上，/webui 这类跳转会指向 http 地址
+      FORWARDED_ALLOW_IPS: "*"
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:9621/health', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: policy-rag-postgres
+    restart: unless-stopped
+    # 不发布端口，只在 compose 内部网络里给 lightrag 用
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DATABASE}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  pgdata:
+    name: policy-rag_pgdata

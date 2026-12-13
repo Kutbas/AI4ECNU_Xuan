@@ -8,7 +8,7 @@
 | 模块 | 说明 | 状态 |
 |---|---|---|
 | [`policy-documents-scraper`](packages/policy-documents-scraper/) | 教育部政府门户网站"教育部文件"频道政策文件增量爬虫：列表抓取 → zip 下载解压 → SQLite 状态管理 | 可用 |
-| [`policy-rag`](packages/policy-rag/) | 基于 LightRAG 的政策文件检索问答，数据来自上面的爬虫 | 规划中 |
+| [`policy-rag`](packages/policy-rag/) | 基于 LightRAG 的政策文件检索问答：把爬虫归档的公文做成知识图谱，提供 API 和网页界面；数据来自上面的爬虫 | 可用 |
 
 ## 数据流向
 
