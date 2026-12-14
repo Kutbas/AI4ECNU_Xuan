@@ -107,7 +107,12 @@ api.apply({
   },
   slots: {
     inject: (slot, register) => {
-      components[slot] = register().component
+      const { registered, component } = register()
+      // 同一个 slot 下按 key 注册了多个组件（tool.call.toolview 有工作台卡片 + 每类工具的流程卡片），
+      // 只记 slot 名会被最后注册的那个顶掉——预览便拿流程卡片去渲染工作台的结果，退化成一段原始文本。
+      components[slot] = component
+      const key = registered && (registered.key ?? registered.id)
+      if (key) components[`${slot}#${key}`] = component
     },
     register: (registered, component) => ({ registered, component }),
   },
@@ -302,7 +307,7 @@ console.error = (...args) => { reactWarnings.push(args.map(String).join(' ')) }
 const panels = variants.map(({ theme, label, state, tab }) => {
   const props = { block: block(state), t }
   if (tab) props.tab = tab
-  const html = renderToStaticMarkup(React.createElement(components['tool.call.toolview'], props))
+  const html = renderToStaticMarkup(React.createElement(components['tool.call.toolview#writing_workbench'], props))
   return `
   <section class="panel ${theme}">
     <div class="caption">${label}</div>
@@ -378,12 +383,12 @@ const previewSessionList = {
   },
 }
 
-// 预览里给一份工作区表：左列那个「目录」下拉（换目录 = 另开一篇）才有东西可选。
+// 预览里给一份工作区表：左列按工作区分组（换目录 = 另开一篇）；没有写作会话的目录不展示。
 const previewWorkspaceSnapshot = {
   phase: 'ready',
   items: [
-    { workspaceId: 'w-corpus', title: '示例目录 A', path: 'D:\\\\Documents\\\\Demo', sessionIds: [] },
-    { workspaceId: 'w-lab', title: '示例目录 B', path: 'D:\\\\Documents\\\\Demo\\\\示例目录', sessionIds: [] },
+    { workspaceId: 'w-corpus', title: '示例目录 A', path: 'D:\\\\Documents\\\\Demo', sessionIds: ['preview-dock', 'preview-other'] },
+    { workspaceId: 'w-lab', title: '示例目录 B', path: 'D:\\\\Documents\\\\Demo\\\\示例目录', sessionIds: ['preview-blank'] },
   ],
   archivedSessionIds: [],
 }
@@ -392,6 +397,8 @@ const homeHtml = () => renderToStaticMarkup(React.createElement(components['main
   sessionList: previewSessionList,
   workspaceSnapshot: previewWorkspaceSnapshot,
   paneSessionId: 'preview-dock',
+  // 预览里没有真宿主，给个空的 factory 渲染器，让「添加工作区…」按钮能照真实界面画出来。
+  renderFactorySlot: () => null,
 }))
 
 // 素材引用上拉框：静态渲染需要固定一个「已打开」的锚点，所以借用 __ui 里的纯展示组件
@@ -457,6 +464,22 @@ const page = `<!doctype html>
 <meta charset="utf-8">
 <title>写作工作台 · 客户端卡片预览</title>
 <style>
+  /* 宿主主题变量的浅色取值：预览要能看出插件是不是真的走了 token。 */
+  :root {
+    --dsw-alias-label-primary: #1f2328;
+    --dsw-alias-label-secondary: #5b6270;
+    --dsw-alias-label-tertiary: #79808d;
+    --dsw-alias-border-l2: #e3e6ec;
+    --dsw-alias-border-l3: #d6dae1;
+    --dsw-alias-interactive-bg-hover: #eef0f4;
+    --dsw-alias-brand-primary: #2f6feb;
+    --dsw-specific-sidebar-fill: #f7f8fa;
+    --dsw-radius-sm: 6px;
+    --dsw-radius-md: 8px;
+    --dsw-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  /* 插件自己的样式表：与真实页面注入的是同一份文本。 */
+${api.__ui.__styles}
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 28px;
@@ -499,7 +522,7 @@ const page = `<!doctype html>
   /* 整页工作区按真实宽度（1280）排，再整体缩到预览页宽里，避免截图被切成两半 */
   .ws-shell { display: block; max-width: none; margin: 0; background: #fff; }
   .panel.dark .ws-shell { background: #1b1c21; }
-  .ws-shell [data-ws-column='sessions'] { width: 206px; }
+  .ws-shell [data-ws-column='sessions'] { width: 244px; }
   .ws-shell [data-ws-column='review'] { width: 280px; }
   .ws-shell .main-col { width: 100%; }
   .ws-shot { width: 100%; }
@@ -511,6 +534,7 @@ const page = `<!doctype html>
   .panel.dark { --dsw-alias-label-primary: #e6e6e6; --dsw-alias-label-secondary: #a8adb7; --dsw-alias-label-tertiary: #8b909a; }
   .panel.dark { --dsw-alias-border-l2: #2b2e35; --dsw-alias-border-l3: #33363d; --dsw-alias-bg-layer-2: #23252b; }
   .panel.dark { --dsw-alias-interactive-bg-hover: #2a2d34; }
+  .panel.dark { --dsw-specific-sidebar-fill: #16171b; --dsw-alias-bg-layer-1: #1f2126; --dsw-menu-surface-fill: #1f2126; }
 </style>
 </head>
 <body>

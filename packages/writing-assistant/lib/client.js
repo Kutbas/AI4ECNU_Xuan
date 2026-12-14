@@ -2,18 +2,26 @@
  * 宣传材料智能写作工作台 · Client 插件
  *
  * 形态与官方客户端产物一致：由 __ModuleLoader__ 装载的模块工厂。
- * 注册四处 UI：
+ * 注册五处 UI：
  *   1. `tool.call.toolview`（key `writing_workbench`）——对话内的五页签工作台卡片；
  *   2. `sidebar.panellist`（id `writing-workbench`）——侧栏图标（入口）；
  *   3. `main`（key `writing-workbench`）——整页工作区：左写作会话 / 中可嵌入的原生对话 /
  *      右审查。还没选会话时中列是欢迎页，照原生新会话首屏排（logo + 大字标题 +
  *      副标题 + 轻量两行），不再铺五步卡片；
  *   4. `conversation.input.dock`——会话里常驻的工作台面板（顶部五步进度条），
- *      仅在「宣传写作专家」会话出现；新会话（还没有快照）只留一行说明。
+ *      仅在「宣传写作专家」会话出现；新会话（还没有快照）只留一行说明；
+ *   5. `conversation.hero.workspace`（priority -1）——新会话首屏「工作区」标签的菜单。
+ *      按钮和菜单都是原生的（原生 workspace.picker factory，含「添加工作区…」→ 系统
+ *      目录选择器）；只是写作工作台打开时，选中目录后留在工作台并开一篇带写作 preset
+ *      的空白会话，别处仍按原生行为走。
+ *
+ * 左列照原生侧栏按工作区分组：只列**有写作会话**的工作区（不在那儿写作的目录不展示），
+ * 组标题的「＋」就在那个目录开一篇；头部是原生 folder-plus 的「添加工作区…」。
  *
  * 中列不是复制的对话：它把 `conversation.content` factory 转交给原生，空白会话给
  * `phase: 'hero'` + `hero: true`，于是新建出来的那一篇就是原生首屏（logo + 大字标题 +
- * 输入框居中）——「欢迎页」由原生画，插件只补一句副标题式说明。
+ * 输入框居中，顶部还有原生工作区标签可选目录）——「欢迎页」由原生画，插件只补一句
+ * 副标题式说明。
  *
  * 进入会话走 `ctx.get('uiWorkspace')`：优先复用空白写作会话，否则
  * `startSession(..., { agentPreset: 'ecnu-writing' })` 新建，由 preset 的 persona
@@ -77,6 +85,9 @@ window.__ModuleLoader__.load({
         warnings: '素材库告警',
         disclaimerTitle: '使用边界',
         emptyMaterials: '素材库为空',
+        matStatusUser: '本人提供',
+        matStatusExample: '仅作样例',
+        matStatusUnknown: '状态待确认',
         onboardingTitle: '素材库还是空的：材料由你自己提供',
         onboardingChat: '把文件拖进对话框，然后说「导入这篇」',
         onboardingPaste: '把正文粘贴进来，说「存成素材」',
@@ -132,6 +143,9 @@ window.__ModuleLoader__.load({
         wsSessions: '写作会话',
         wsSessionsEmpty: '还没有写作会话：点上面的「＋ 新建」开一篇。',
         wsNewShort: '＋ 新建',
+        wsAddWorkspace: '添加工作区…',
+        wsAddWorkspaceHint: '选择目录：在某个文件夹里新建一篇写作会话，或把新文件夹加为工作区',
+        wsChooseWorkspaceFirst: '先选一个目录：写作会话要放在某个文件夹里。',
         wsFold: '收起',
         wsFoldHint: '把左边这列收起来，让对话区占满',
         wsUnfold: '展开写作会话',
@@ -144,8 +158,15 @@ window.__ModuleLoader__.load({
         wsUndoHint: '把刚归档的那篇放回列表',
         wsArchived: '已归档',
         wsClearBlank: '清掉空会话',
-        wsWorkspaceLabel: '目录',
-        wsWorkspaceNone: '（未指定目录）',
+    wsGroupNew: '在这个工作区里新建一篇',
+    wsUngrouped: '未分组',
+    wsExpandMore: '展开其余 {n} 个会话',
+    wsAgoNow: '刚刚',
+    wsAgoMinutes: '{n}分钟前',
+    wsAgoHours: '{n}小时前',
+    wsAgoDays: '{n}天前',
+    wsAgoMonths: '{n}个月前',
+    wsAgoYears: '{n}年前',
         wsWorkspaceHint: '新开的一篇放在这个目录里。会话本身不能换目录，所以选另一个目录会另开一篇空会话。',
         wsClearBlankHint: '把「空白（还没写）」的会话归档：它们只是开出来还没写过字，系统会话列表的「已归档」里能找回',
         wsArchiveFailed: '归档没成功：这篇可能还在跑，先让它停下来，或到系统会话列表里归档',
@@ -153,7 +174,7 @@ window.__ModuleLoader__.load({
         wsPending: '在写',
         wsBlank: '空白（还没写）',
         wsUnbound: '未绑定会话的旧任务',
-        wsUnboundHint: '0.4.0 之前建的；在对话里说「接着写 T…」就把它接过来。',
+        wsUnboundHint: '在对话里说「接着写 T…」就能接过来。',
         // ── 五步进度条 ──
         stepLabel: '步骤',
         stepName1: '明确任务',
@@ -171,7 +192,7 @@ window.__ModuleLoader__.load({
         stepWho3: '人确认才放行',
         stepWho4: 'AI 起草',
         stepWho5: '人多智能体审',
-        stepGate: 'Host 门禁 · 不可跳步',
+        stepGate: '按顺序推进，不能跳步',
         stepDone: '已完成',
         stepNow: '当前',
         stepLocked: '未到',
@@ -223,6 +244,7 @@ window.__ModuleLoader__.load({
         // ── 待核实条目（右侧栏面板 + 审稿页）──
         verifyTitle: '待核实条目',
         verifyCount: '待核实',
+        verifySupported: '已确证',
         verifyOpen: '在右侧栏查看',
         verifyOpenShort: '右侧栏',
         verifyFilterAll: '全部',
@@ -291,6 +313,9 @@ window.__ModuleLoader__.load({
         warnings: 'Corpus warnings',
         disclaimerTitle: 'Boundaries',
         emptyMaterials: 'Empty corpus',
+        matStatusUser: 'Provided by you',
+        matStatusExample: 'Example only',
+        matStatusUnknown: 'Status unconfirmed',
         onboardingTitle: 'Your corpus is empty: you supply the material',
         onboardingChat: 'Drop a file into the conversation, then say “import this”',
         onboardingPaste: 'Paste the text and say “save as material”',
@@ -346,6 +371,9 @@ window.__ModuleLoader__.load({
         wsSessions: 'Writing sessions',
         wsSessionsEmpty: 'No writing session yet — use “＋ New” above.',
         wsNewShort: '＋ New',
+        wsAddWorkspace: 'Add workspace…',
+        wsAddWorkspaceHint: 'Choose a folder for a new writing session, or add a new folder as a workspace',
+        wsChooseWorkspaceFirst: 'Choose a folder first — a writing session lives in a folder.',
         wsFold: 'Hide',
         wsFoldHint: 'Hide this column to give the conversation more room',
         wsUnfold: 'Show writing sessions',
@@ -358,8 +386,15 @@ window.__ModuleLoader__.load({
         wsUndoHint: 'Put the archived article back in the list',
         wsArchived: 'archived',
         wsClearBlank: 'Clear blank sessions',
-        wsWorkspaceLabel: 'Folder',
-        wsWorkspaceNone: '(no folder)',
+    wsGroupNew: 'New session in this workspace',
+    wsUngrouped: 'Ungrouped',
+    wsExpandMore: 'Show {n} more sessions',
+    wsAgoNow: 'just now',
+    wsAgoMinutes: '{n} min ago',
+    wsAgoHours: '{n} h ago',
+    wsAgoDays: '{n} d ago',
+    wsAgoMonths: '{n} mo ago',
+    wsAgoYears: '{n} y ago',
         wsWorkspaceHint: 'New sessions are created in this folder. A session cannot move between folders, so picking another folder opens a new blank session there.',
         wsClearBlankHint: 'Archive the blank sessions that were opened but never written in; find them under Archived in the system session list',
         wsArchiveFailed: 'Archive failed: the session may still be running — stop it first, or archive from the system session list',
@@ -437,6 +472,7 @@ window.__ModuleLoader__.load({
         // ── Items to verify (right-sidebar panel + audit pane) ──
         verifyTitle: 'Items to verify',
         verifyCount: 'To verify',
+        verifySupported: 'Confirmed',
         verifyOpen: 'Open in the side panel',
         verifyOpenShort: 'Side panel',
         verifyFilterAll: 'All',
@@ -558,11 +594,80 @@ window.__ModuleLoader__.load({
   margin-top: 0 !important;
   background: transparent !important;
 }
-/* 首屏那行里的「工作区」选择器要藏起来：它走的是原生 openWorkspace——会新建一个会话
-   并把主视图切到原生会话页，于是从插件里被踢出去。工作区跟着写作会话走（左列选哪篇
-   就在哪个目录），预设标签与右边的选项照旧显示。 */
-[data-writing-workspace] [data-ws-conv-root][data-phase="hero"] [class*="heroWorkspaceRow"] > button:first-of-type {
-  display: none !important;
+/* 首屏那行里的「工作区」选择器（原生按钮）保持显示——这就是原生新会话选目录的入口。
+   它的菜单我们用更高的优先级挂在同一个 slot 上（见 HeroWorkspacePicker），点击不会走
+   原生 openWorkspace 把人切出写作工作台，而是留在工作台里选目录 / 开新会话。 */
+/* 左列照 DSH 原生会话行来做（规格取自 dsh-client-ui-workspace 的 Rows.module.css）：
+   一行 44px、圆角 --dsw-radius-md、hover 与选中同用 --dsw-alias-interactive-bg-hover，
+   行内操作平时不占地方、hover 或键盘聚焦时才露出来。这里只写原生没有的那几条状态规则，
+   配色一律走 token，不另造颜色。 */
+[data-ws-column="sessions"] {
+  background: var(--dsw-specific-sidebar-fill, transparent);
+}
+[data-ws-column="sessions"] [data-ws-row] {
+  position: relative;
+}
+[data-ws-column="sessions"] [data-ws-session]:hover,
+[data-ws-column="sessions"] [data-ws-session][data-active="true"] {
+  background-color: var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12)) !important;
+}
+/* 标题在 hover 时才让出归档按钮的位置：平时整行都是标题，长标题能多读几个字。 */
+[data-ws-column="sessions"] [data-ws-row]:hover [data-ws-rowtitle],
+[data-ws-column="sessions"] [data-ws-row]:focus-within [data-ws-rowtitle] {
+  padding-right: 30px;
+}
+[data-ws-column="sessions"] [data-ws-archive] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-ws-column="sessions"] [data-ws-row]:hover [data-ws-archive],
+[data-ws-column="sessions"] [data-ws-row]:focus-within [data-ws-archive] {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 归档按钮出现时让出位置：原生 rowResting（时间那一截）在 hover 时整块收起来，
+   动作条占它的位置——不能像之前那样绝对定位直接压在时间上。 */
+[data-ws-column="sessions"] [data-ws-row]:hover [data-ws-rowwhen],
+[data-ws-column="sessions"] [data-ws-row]:focus-within [data-ws-rowwhen] {
+  display: none;
+}
+[data-ws-column="sessions"] [data-ws-new]:hover,
+[data-ws-column="sessions"] [data-ws-add-workspace]:hover,
+[data-ws-column="sessions"] [data-ws-fold]:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12));
+  color: var(--dsw-alias-label-primary, inherit);
+}
+[data-ws-column="sessions"] [data-ws-clear-blank]:hover {
+  color: var(--dsw-alias-label-primary, inherit);
+}
+/* 工作区标题行：悬停铺底；「＋」平时不占地方，悬停或键盘聚焦才露出来（原生 .rowActions 的做法）。 */
+[data-ws-column="sessions"] [data-ws-group-head]:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12));
+}
+[data-ws-column="sessions"] [data-ws-group-new] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-ws-column="sessions"] [data-ws-group-head]:hover [data-ws-group-new],
+[data-ws-column="sessions"] [data-ws-group-head]:focus-within [data-ws-group-new] {
+  opacity: 1;
+  pointer-events: auto;
+}
+[data-ws-column="sessions"] [data-ws-group-more]:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12));
+  color: var(--dsw-alias-label-primary, inherit);
+}
+[data-ws-column="sessions"] [data-ws-session]:focus-visible,
+[data-ws-column="sessions"] [data-ws-archive]:focus-visible,
+[data-ws-column="sessions"] [data-ws-new]:focus-visible,
+[data-ws-column="sessions"] [data-ws-add-workspace]:focus-visible,
+[data-ws-column="sessions"] [data-ws-fold]:focus-visible,
+[data-ws-column="sessions"] [data-ws-group-toggle]:focus-visible,
+[data-ws-column="sessions"] [data-ws-group-new]:focus-visible,
+[data-ws-column="sessions"] [data-ws-group-more]:focus-visible,
+[data-ws-column="sessions"] [data-ws-clear-blank]:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, #2f6feb);
+  outline-offset: 1px;
 }
 `
     /** 找出原生 Conversation root 的类名：样式表里跟着 --dsw-alias-bg-base 的那条。 */
@@ -722,7 +827,7 @@ window.__ModuleLoader__.load({
     }
 
     /** 打开右侧栏「待核实」页签的入口；apply() 时注入，供各处组件调用。 */
-    const runtime = { openVerify: null }
+    const runtime = { openVerify: null, chooseWorkspace: null }
 
     // ── 工作台的 Host 接口 ───────────────────────────────────────────────────
     // 上传素材、读写个性化指令、按会话取最新快照，这三件事都要落盘，客户端写不了文件，
@@ -772,6 +877,40 @@ window.__ModuleLoader__.load({
       } catch {
         return false
       }
+    }
+
+    /**
+     * 原生侧栏「工作区」行用的两个图标，路径原样搬自
+     * `@deepseek-ai/dsh-client-ui-primitives` 的 artwork（folder-close / triangle-right-fill）。
+     * 插件不 require 宿主包，所以自己内联同样的几何，看起来才和原生一个样。
+     */
+    const ICON_FOLDER_CLOSE = '<path d="M1.50439 3.11059C1.50439 2.55831 1.95211 2.1106 2.50439 2.1106H5.43389C5.67773 2.1106 5.91318 2.19969 6.09593 2.36113L7.71649 3.79265C7.89924 3.95409 8.1347 4.04319 8.3785 4.04319H13.4958C14.0481 4.04319 14.4958 4.4909 14.4958 5.04319V12.8894C14.4958 13.4417 14.0481 13.8894 13.4958 13.8894H2.50439C1.95211 13.8894 1.50439 13.4417 1.50439 12.8894V4.04319V3.11059Z" stroke="currentColor"></path><path d="M3.63501 7.66614H12.3647" stroke="currentColor"></path>'
+
+    /** 原生侧栏「添加工作区」的 folder-plus 图标，路径同样搬自 primitives 的 project-add-outline。 */
+    const ICON_WORKSPACE_ADD = '<path d="M5.54492 2.06738C5.91034 2.06754 6.26318 2.20149 6.53711 2.44336L7.94043 3.68164V4.7998C7.71462 4.74105 7.50367 4.63139 7.32617 4.47461L5.87598 3.19238C5.78477 3.11185 5.66658 3.06754 5.54492 3.06738H2.94922C2.67322 3.06738 2.44946 3.29145 2.44922 3.56738V12.4326C2.44927 12.7087 2.67311 12.9326 2.94922 12.9326H12.9326C13.2086 12.9325 13.4326 12.7086 13.4326 12.4326V8.53613H14.4326V12.4326C14.4326 13.2609 13.7609 13.9325 12.9326 13.9326H2.94922C2.12083 13.9326 1.44927 13.261 1.44922 12.4326V3.56738C1.44946 2.73916 2.12094 2.06738 2.94922 2.06738H5.54492Z" fill="currentColor"></path><path d="M9.75977 4.50208H14.5509" stroke="currentColor"></path><path d="M12.1492 6.89758L12.1492 2.10642" stroke="currentColor"></path>'
+
+    /** 把上面的几何包成 16×16 的 svg（原生图标默认 16，三角是 14）。 */
+    /**
+     * 相对时间：照原生侧栏（`{n}分钟前` / `{n}天前` / `{n}个月前`）。
+     * 一小时以内给「刚刚」——原生也是这么写的。
+     */
+    function timeAgoOf(at, now, t) {
+      const ms = Number(now) - Number(at)
+      if (!Number.isFinite(ms) || ms < 60000) return t('wsAgoNow')
+      const minutes = Math.floor(ms / 60000)
+      if (minutes < 60) return t('wsAgoMinutes').replace('{n}', String(minutes))
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return t('wsAgoHours').replace('{n}', String(hours))
+      const days = Math.floor(hours / 24)
+      if (days < 30) return t('wsAgoDays').replace('{n}', String(days))
+      const months = Math.floor(days / 30)
+      if (months < 12) return t('wsAgoMonths').replace('{n}', String(months))
+      return t('wsAgoYears').replace('{n}', String(Math.floor(months / 12)))
+    }
+
+    function iconSvg(inner, size) {
+      const px = size || 16
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${px}" height="${px}" fill="none" stroke-width="1" aria-hidden="true">${inner}</svg>`
     }
 
     const VERIFY_KINDS = ['conflict', 'unsupported', 'partial', 'needs_external_verification', 'issue']
@@ -1018,7 +1157,9 @@ window.__ModuleLoader__.load({
         padding: '6px 10px',
         fontSize: 12,
       },
-      dockBar: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+      dockBar: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 },
+      /** 工作台第二行：素材统计、待补来源、「还有几篇在写」——只读信息，压低存在感。 */
+      dockMeta: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0, marginTop: -2 },
       dockToggle: {
         cursor: 'pointer',
         border: '1px solid rgba(128,128,128,0.35)',
@@ -1049,6 +1190,15 @@ window.__ModuleLoader__.load({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
+      },
+      /** 「在写的文章」行首的状态：一个点 + 中文名，窄列里也不再撑出卡片。 */
+      othersStatus: {
+        flexShrink: 0,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        fontSize: 11,
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
       /** 「待核实 N」按钮：徽标样式，点击开右侧栏。 */
       verifyChip: (tone) => ({
@@ -1106,6 +1256,18 @@ window.__ModuleLoader__.load({
         gap: 4,
       }),
       verifyItemHead: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+      // 「待核实 3」是小节标题，不是告警：用正文字色，别整行飘红。
+      auditHead: {
+        fontSize: 13,
+        lineHeight: '20px',
+        fontWeight: 500,
+        color: 'var(--dsw-alias-label-primary, inherit)',
+      },
+      auditHeadClean: {
+        fontSize: 12,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+      },
       verifyKind: (tone) => ({
         color: tone,
         fontSize: 11,
@@ -1222,50 +1384,155 @@ window.__ModuleLoader__.load({
       wsLeftHead: {
         display: 'flex',
         alignItems: 'center',
-        gap: 8,
-        padding: '14px 12px 8px 14px',
+        gap: 6,
+        minWidth: 0,
+        padding: '10px 10px 4px 12px',
       },
-      wsLeftTitle: { fontSize: 12.5, fontWeight: 600, letterSpacing: '0.02em' },
-      wsLeftCount: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))' },
+      // 窄到 176px 时「写作会话」曾整块折成两行：标题可收缩 + 单行省略，
+      // 计数与「＋ 新建」不让位，字号取 13.5/20（原生节标题 14，这里让出 1px 给窄轨）。
+      wsLeftTitle: {
+        flex: '0 1 auto',
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        fontSize: 13.5,
+        lineHeight: '20px',
+        fontWeight: 500,
+      },
+      wsLeftCount: {
+        flexShrink: 0,
+        fontSize: 12,
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+      },
       wsLeftNew: {
+        flexShrink: 0,
         marginLeft: 'auto',
         cursor: 'pointer',
-        border: '1px solid var(--dsw-alias-border-l3, rgba(128,128,128,0.35))',
+        border: 0,
         background: 'transparent',
-        color: 'inherit',
-        borderRadius: 6,
-        padding: '2px 8px',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        padding: '1px 6px',
         fontSize: 11.5,
+        lineHeight: '20px',
         whiteSpace: 'nowrap',
       },
-      wsLeftList: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '2px 8px 10px' },
-      /** 左列第二行：新开的一篇放在哪个目录（原生那个「工作区」下拉会跳出去，这里自己做）。 */
-      wsLeftPick: {
+      // 左列头部的「添加工作区…」图标按钮：照原生侧栏的 folder-plus 按钮，hover 才铺底。
+      wsLeftAdd: {
+        flexShrink: 0,
+        cursor: 'pointer',
+        border: 0,
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        padding: '1px 4px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        lineHeight: '20px',
+      },
+      wsLeftAddIcon: {
+        display: 'inline-flex',
+        width: 16,
+        height: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      wsLeftList: {
+        flex: '1 1 auto',
+        minHeight: 0,
+        overflowY: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        padding: '0 8px 10px',
+      },
+      /**
+       * 工作区标题行：照原生 `.projectRow`——32 高、圆角 md、`padding: 0 8px`、
+       * 悬停铺 `--dsw-alias-interactive-bg-hover`，左边 16×20 文件夹图标位，悬停才出「＋」。
+       */
+      wsGroup: {
+        display: 'flex',
+        flexDirection: 'column',
+        minWidth: 0,
+      },
+      wsGroupHead: {
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        minWidth: 0,
+        borderRadius: 'var(--dsw-radius-md, 8px)',
+      },
+      wsGroupToggle: {
         display: 'flex',
         alignItems: 'center',
         gap: 6,
-        padding: '0 12px 8px 14px',
-        minWidth: 0,
-      },
-      wsLeftPickLabel: {
-        flexShrink: 0,
-        fontSize: 11,
-        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
-      },
-      wsLeftPickSelect: {
         flex: '1 1 auto',
         minWidth: 0,
-        maxWidth: '100%',
-        cursor: 'pointer',
-        border: '1px solid transparent',
+        height: 32,
+        padding: '0 8px',
+        border: 0,
         background: 'transparent',
-        color: 'inherit',
-        fontSize: 11.5,
-        padding: '1px 2px',
-        borderRadius: 5,
-        textOverflow: 'ellipsis',
+        borderRadius: 'var(--dsw-radius-md, 8px)',
+        color: 'var(--dsw-alias-label-primary, inherit)',
+        font: 'inherit',
+        textAlign: 'left',
+        cursor: 'pointer',
       },
-      /** 收起后的一条窄轨：一个展开按钮 + 竖排标题 + 篇数。 */
+      wsGroupSlot: {
+        flex: 'none',
+        width: 16,
+        height: 20,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      },
+      wsGroupTitle: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        fontSize: 14,
+        lineHeight: '20px',
+      },
+      wsGroupAction: {
+        flex: 'none',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 28,
+        height: 28,
+        marginRight: 4,
+        padding: 0,
+        border: 0,
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+        cursor: 'pointer',
+        fontSize: 13,
+        lineHeight: 1,
+      },
+      /** 「展开其余 N 个会话」：原生就是一条 12–13px 的三级色行。 */
+      wsGroupMore: {
+        display: 'flex',
+        alignItems: 'center',
+        width: '100%',
+        height: 30,
+        padding: '0 8px 0 24px',
+        border: 0,
+        borderRadius: 'var(--dsw-radius-md, 8px)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+        font: 'inherit',
+        fontSize: 12,
+        lineHeight: '18px',
+        textAlign: 'left',
+        cursor: 'pointer',
+      },      /** 收起后的一条窄轨：一个展开按钮 + 竖排标题 + 篇数。 */
       wsRail: {
         display: 'flex',
         flexDirection: 'column',
@@ -1293,15 +1560,23 @@ window.__ModuleLoader__.load({
         color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
         userSelect: 'none',
       },
+      // 收起/新建都是原生那种「无边框图标按钮」：平时只有字形，hover 才给一层 fill。
       wsFoldBtn: {
+        flexShrink: 0,
+        alignSelf: 'center',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 22,
+        height: 22,
+        padding: 0,
         cursor: 'pointer',
-        border: '1px solid var(--dsw-alias-border-l3, rgba(128,128,128,0.35))',
+        border: 0,
         background: 'transparent',
-        color: 'inherit',
-        borderRadius: 6,
-        padding: '1px 6px',
-        fontSize: 11,
-        lineHeight: 1.4,
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        fontSize: 12,
+        lineHeight: 1,
       },
       /** 会改状态的工具在对话里显示的一行流程卡片。 */
       flowCard: {
@@ -1334,20 +1609,26 @@ window.__ModuleLoader__.load({
       },
       /** 一行 = 会话按钮 + 右侧「归档」小按钮（按钮不能套按钮，所以外面套一层定位容器）。 */
       wsRowWrap: { position: 'relative', display: 'flex', alignItems: 'stretch' },
-      // 归档是每行的常驻按钮（0.8.0 起给了边框与底色，不再只是灰字，免得看不见）。
+      // 归档平时不占地方（原生行内操作就是 hover 才出现），hover 或键盘聚焦时由
+      // CONV_STYLES 里那条规则露出来；这里只给位置与尺寸。
       wsRowArchive: {
         position: 'absolute',
         right: 4,
-        top: 4,
-        cursor: 'pointer',
-        border: '1px solid var(--dsw-alias-border-l3, rgba(128,128,128,0.28))',
-        background: 'var(--dsw-alias-fill-l2, rgba(128,128,128,0.06))',
+        top: '50%',
+        transform: 'translateY(-50%)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 28,
+        height: 28,
+        padding: 0,
+        border: 0,
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        background: 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12))',
         color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
-        fontSize: 10.5,
-        lineHeight: 1.4,
-        padding: '1px 5px',
-        borderRadius: 4,
-        opacity: 0.95,
+        cursor: 'pointer',
+        fontSize: 12,
+        lineHeight: 1,
       },
       wsLeftUndo: {
         display: 'flex',
@@ -1357,58 +1638,72 @@ window.__ModuleLoader__.load({
       },
       wsLeftUndoBtn: {
         cursor: 'pointer',
-        border: 'none',
+        border: 0,
         background: 'transparent',
-        color: 'var(--dsw-alias-state-info-primary, #2f6fd0)',
-        fontSize: 10.5,
         padding: '1px 4px',
-        borderRadius: 4,
+        font: 'inherit',
+        color: 'var(--dsw-alias-brand-primary, #2f6feb)',
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
       },
       wsLeftArchived: {
         marginTop: 2,
-        fontSize: 10,
-        color: 'var(--dsw-alias-label-quaternary, rgba(128,128,128,0.8))',
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
       /** 左列底部：把还没写过字的空会话收起来（归档，可找回）。 */
       wsLeftClear: {
         marginTop: 2,
         cursor: 'pointer',
-        border: 'none',
+        border: 0,
         background: 'transparent',
         padding: 0,
         textAlign: 'left',
-        fontSize: 10,
+        font: 'inherit',
         color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
-        textDecoration: 'underline dotted',
       },
-      wsRow: (active) => ({
-        cursor: 'pointer',
-        textAlign: 'left',
-        width: '100%',
-        border: 'none',
-        background: active
-          ? 'var(--dsw-alias-fill-l2, rgba(128,128,128,0.12))'
-          : 'transparent',
-        color: 'inherit',
-        borderRadius: 8,
-        padding: '7px 8px',
+      // 会话行照原生 `.sessionRow`：32 高、单行、14/20 标题 + 右侧 10/16 时间；
+      // 缩进在它所属的工作区标题下面（原生 --dsh-workspace-indent 的 16px）。
+      wsRow: {
+        position: 'relative',
         display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        width: '100%',
+        minHeight: 32,
+        boxSizing: 'border-box',
+        padding: '0 8px 0 24px',
+        border: 0,
+        borderRadius: 'var(--dsw-radius-md, 8px)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-primary, inherit)',
+        textAlign: 'left',
+        cursor: 'pointer',
+        font: 'inherit',
         minWidth: 0,
-      }),
+      },
       wsRowTitle: {
-        fontSize: 12.5,
-        lineHeight: 1.45,
+        flex: '1 1 auto',
+        minWidth: 0,
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
+        fontSize: 14,
+        lineHeight: '20px',
+        transition: 'padding-right 120ms ease',
       },
-      wsRowMeta: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        fontSize: 10.5,
+      /** 状态只剩一个六像素的点（悬停看完整中文名），像原生行里的状态位一样安静。 */
+      wsStatusDot: (status) => ({
+        flexShrink: 0,
+        width: 6,
+        height: 6,
+        borderRadius: 999,
+        background: STATUS_TONE[status] ?? TONE.muted,
+      }),
+
+      wsRowWhen: {
+        flexShrink: 0,
+        fontSize: 10,
+        lineHeight: '16px',
         color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
       wsLeftEmpty: {
@@ -1418,19 +1713,55 @@ window.__ModuleLoader__.load({
         color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
       wsLeftFoot: {
-        borderTop: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.18))',
-        padding: '8px 12px 10px',
-        fontSize: 10.5,
-        lineHeight: 1.6,
+        borderTop: '0.5px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.18))',
+        padding: '8px 14px 10px',
+        fontSize: 11.5,
+        lineHeight: '17px',
         color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
-      wsUnbound: { padding: '4px 8px 6px' },
+      wsUnbound: {
+        marginTop: 6,
+        padding: '8px 14px 4px',
+        borderTop: '0.5px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.18))',
+      },
+      wsUnboundHead: {
+        marginBottom: 2,
+        fontSize: 12,
+        lineHeight: '18px',
+        fontWeight: 500,
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+      },
       wsUnboundRow: {
         display: 'flex',
-        alignItems: 'center',
-        gap: 6,
+        flexDirection: 'column',
+        gap: 0,
+        minWidth: 0,
         padding: '3px 0',
-        fontSize: 10.5,
+      },
+      // 任务号是给嘴巴念的（「接着写 T2026…」），用等宽小字，不占视觉重量。
+      wsUnboundId: {
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        fontFamily: 'var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)',
+        fontSize: 11,
+        lineHeight: '16px',
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      },
+      wsUnboundTitle: {
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        fontSize: 12,
+        lineHeight: '17px',
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      },
+      wsUnboundHint: {
+        marginTop: 4,
+        fontSize: 11.5,
+        lineHeight: '17px',
         color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
       wsCenter: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' },
@@ -1634,48 +1965,54 @@ window.__ModuleLoader__.load({
             ? 'var(--dsw-alias-state-success-primary, #2f8f5b)'
             : 'inherit',
       }),
+      // 「不能跳步」是规则，不是错误：用安静的三级文字，别做成红色告警药丸。
       stepGate: {
         marginLeft: 'auto',
-        fontSize: 10,
-        color: 'var(--dsw-alias-state-error-primary, #9d2b3d)',
-        border: '1px solid var(--dsw-alias-state-error-primary, rgba(157,43,61,0.3))',
-        borderRadius: 999,
-        padding: '0 7px',
+        flexShrink: 0,
+        fontSize: 11.5,
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
         whiteSpace: 'nowrap',
       },
 
       // ── 右栏三入口 ──────────────────────────────────────
+      // 分段控件：外面一层浅底，选中的那格换成抬起的底色——不拿状态色（红/绿）当页签。
       entries: {
         display: 'grid',
         gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-        gap: 6,
-        paddingBottom: 8,
-        borderBottom: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))',
+        gap: 2,
+        padding: 3,
+        marginBottom: 10,
+        borderRadius: 'var(--dsw-radius-md, 8px)',
+        background: 'var(--dsw-alias-fill-l2, rgba(128,128,128,0.08))',
       },
       entry: (active, disabled) => ({
         cursor: disabled ? 'not-allowed' : 'pointer',
-        border: `1px solid ${active
-          ? 'var(--dsw-alias-state-error-primary, rgba(157,43,61,0.35))'
-          : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.25))'}`,
-        background: active ? 'var(--dsw-alias-state-error-bg, rgba(157,43,61,0.06))' : 'transparent',
-        color: 'inherit',
-        borderRadius: 8,
-        padding: '6px 7px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-        textAlign: 'left',
-        opacity: disabled ? 0.6 : 1,
+        border: 0,
+        background: active ? 'var(--dsw-alias-bg-layer-1, rgba(255,255,255,0.9))' : 'transparent',
+        color: active
+          ? 'var(--dsw-alias-label-primary, inherit)'
+          : 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        padding: '3px 4px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 3,
+        textAlign: 'center',
+        opacity: disabled ? 0.5 : 1,
         minWidth: 0,
+        fontSize: 11.5,
+        lineHeight: '18px',
+        fontWeight: active ? 500 : 400,
       }),
-      entryName: { fontSize: 11.5, fontWeight: 600 },
-      entrySub: {
-        fontSize: 10,
-        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+      entryName: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      entryCount: {
+        flexShrink: 0,
+        fontSize: 11,
+        color: 'var(--dsw-alias-state-warn-primary, #b07a1e)',
       },
+      entrySub: { display: 'none' },
 
       // ── 素材引用 chip + 上拉框 ───────────────────────────
       citeChip: (warn) => ({
@@ -1763,22 +2100,58 @@ window.__ModuleLoader__.load({
       },
     }
 
+    /**
+     * 状态色一律走主题令牌（深色模式自动跟随）。
+     * 「走到哪一步」用 business 蓝，「要人动手」用 warn 黄，「完成」用 success 绿。
+     */
+    const TONE = {
+      muted: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      progress: 'var(--dsw-alias-state-business-primary, #2f6feb)',
+      wait: 'var(--dsw-alias-state-warn-primary, #b07a1e)',
+      done: 'var(--dsw-alias-state-success-primary, #2f8f5b)',
+    }
+
     const STATUS_TONE = {
-      CREATED: 'rgba(128,128,128,1)',
-      SOURCES_SELECTED: '#2f6feb',
-      METHOD_SELECTED: '#2f6feb',
-      OUTLINE_PENDING: '#b07a1e',
-      OUTLINE_APPROVED: '#2f8f5b',
-      DRAFT_PENDING: '#2f6feb',
-      REVIEW_REQUIRED: '#b07a1e',
-      APPROVED: '#2f8f5b',
-      EXPORTED: '#6b5bd2',
-      CANCELLED: 'rgba(128,128,128,1)',
+      CREATED: TONE.muted,
+      SOURCES_SELECTED: TONE.progress,
+      METHOD_SELECTED: TONE.progress,
+      OUTLINE_PENDING: TONE.wait,
+      OUTLINE_APPROVED: TONE.done,
+      DRAFT_PENDING: TONE.progress,
+      REVIEW_REQUIRED: TONE.wait,
+      APPROVED: TONE.done,
+      EXPORTED: TONE.done,
+      CANCELLED: TONE.muted,
     }
 
     function pillTone(status, style) {
-      const tone = STATUS_TONE[status] ?? 'rgba(128,128,128,1)'
+      const tone = STATUS_TONE[status] ?? TONE.muted
       return { ...style, color: tone, borderColor: tone }
+    }
+
+    /**
+     * 状态的中文名。
+     * 新快照一律用 Host 下发的 `status_label`（唯一口径在 core/workbench.js）；
+     * 下面这张表只在读升级前缓存在 localStorage 里的旧快照时兜底，不要在这里扩写新状态。
+     */
+    const STATUS_TEXT_FALLBACK = {
+      CREATED: '明确任务',
+      SOURCES_SELECTED: '收集素材',
+      METHOD_SELECTED: '选定写法',
+      OUTLINE_PENDING: '提纲待确认',
+      OUTLINE_APPROVED: '提纲已确认',
+      DRAFT_PENDING: '撰写初稿',
+      REVIEW_REQUIRED: '征求意见',
+      APPROVED: '已批准',
+      EXPORTED: '已导出',
+      CANCELLED: '已取消',
+    }
+
+    /** 任务状态给人看的名字；没有任务时返回 null。 */
+    function statusTextOf(task) {
+      if (!task) return null
+      if (typeof task.status_label === 'string' && task.status_label) return task.status_label
+      return STATUS_TEXT_FALLBACK[task.status] ?? task.status ?? null
     }
 
     /** 复制按钮：无剪贴板权限时静默降级，不影响阅读。 */
@@ -1822,6 +2195,18 @@ window.__ModuleLoader__.load({
     function MaterialsPane({ state, t }) {
       const materials = Array.isArray(state.materials) ? state.materials : []
       const onboard = state.onboarding && state.onboarding.isEmpty ? state.onboarding : null
+      // 素材行的两个枚举（approval_status / method id）不上屏：状态翻成中文，
+      // 写法名去 methods 表里找现成的名字，找不到就不显示，宁缺不露内部代号。
+      const statusText = (status) => {
+        if (status === 'user_provided') return t('matStatusUser')
+        if (status === 'example_only') return t('matStatusExample')
+        return status ? t('matStatusUnknown') : ''
+      }
+      const methodText = (id) => {
+        if (!id) return ''
+        const hit = Array.isArray(state.methods) ? state.methods.find(entry => entry && entry.id === id) : null
+        return hit && hit.name ? hit.name : ''
+      }
       if (materials.length === 0) {
         return onboard
           ? h(OnboardingBlock, { onboard, t })
@@ -1836,10 +2221,12 @@ window.__ModuleLoader__.load({
             h('div', { key: 'm', style: S.muted }, [
               material.category || '—',
               ` · ${material.paragraphs} ${t('paragraphs')}${material.images ? ` · ${material.images} ${t('images')}` : ''}`,
-              material.method ? ` · ${material.method}` : '',
+              methodText(material.method) ? ` · ${methodText(material.method)}` : '',
             ].join('')),
           ]),
-          h('span', { key: 's', style: S.chip }, material.status),
+          statusText(material.status)
+            ? h('span', { key: 's', style: S.chip }, statusText(material.status))
+            : null,
         ])),
       ])
     }
@@ -2234,19 +2621,20 @@ window.__ModuleLoader__.load({
       const ver = task ? verificationOf(state) : null
       if (!ver) return h('div', { style: S.muted }, t('noAudit'))
       const summary = ver.summary ?? {}
+      // 统计口径用上面那张标签表，别把 supported / unsupported 这些内部代号打给人看。
       const counters = [
-        ['supported', summary.supported],
-        ['partial', summary.partial],
-        ['unsupported', summary.unsupported],
-        ['conflict', summary.conflict],
-        ['待人工', summary.needs_external_verification],
+        [t('verifySupported'), summary.supported],
+        [t(VERIFY_LABEL.partial), summary.partial],
+        [t(VERIFY_LABEL.unsupported), summary.unsupported],
+        [t(VERIFY_LABEL.conflict), summary.conflict],
+        [t(VERIFY_LABEL.needs_external_verification), summary.needs_external_verification],
       ].filter(([, value]) => typeof value === 'number')
       const blocking = typeof ver.counts.blocking_issues === 'number' ? ver.counts.blocking_issues : 0
       return h('div', { style: S.pane }, [
         h('div', { key: 'c', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
           counters.map(([label, value]) => h('span', { key: label, style: S.chip }, `${label} ${value}`))),
         h('div', { key: 'row', style: S.headerRow }, [
-          h('span', { key: 'n', style: { ...S.verifyKind(verifyTone(blocking > 0 ? 'unsupported' : 'partial')), fontSize: 12 } },
+          h('span', { key: 'n', style: ver.total > 0 ? S.auditHead : S.auditHeadClean },
             ver.total > 0 ? `${t('verifyCount')} ${ver.total}` : t('verifyEmptyClean')),
           h('span', { key: 'g', style: S.grow }),
           typeof onOpenVerify === 'function'
@@ -2424,9 +2812,13 @@ window.__ModuleLoader__.load({
       const pending = task ? verifyTotal(state) : 0
 
       const header = h('div', { key: 'head', style: S.headerRow }, [
-        h('span', { key: 'title', style: S.title }, t('title')),
+        h('span', {
+          key: 'title',
+          style: S.title,
+          title: task ? `${t('title')} · ${task.id}` : t('title'),
+        }, t('title')),
         task
-          ? h('span', { key: 'status', style: pillTone(task.status, S.pill) }, task.status)
+          ? h('span', { key: 'status', style: pillTone(task.status, S.pill) }, statusTextOf(task))
           : h('span', { key: 'status', style: S.pill }, t('noTask')),
         pending > 0
           ? h('button', {
@@ -2439,6 +2831,7 @@ window.__ModuleLoader__.load({
           : null,
         h('span', { key: 'stats', style: S.muted },
           `${state.corpus.materials} ${t('materials')} · ${state.corpus.paragraphs} ${t('paragraphs')} · ${state.corpus.images} ${t('images')}`),
+        // 卡片是「详细视图」：任务号留着，方便口头引用；输入框上方那条 dock 只做扫一眼。
         task ? h('span', { key: 'id', style: S.badge }, task.id) : null,
       ])
 
@@ -2490,7 +2883,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** 五步进度条：已完成打勾、当前步高亮、未到的置灰；右端常驻「Host 门禁」。 */
+    /** 五步进度条：已完成打勾、当前步高亮、未到的置灰；右端一行小字说明不能跳步。 */
     function StepBar({ step, t, onPick }) {
       const nodes = [h('span', { key: 'lab', style: S.stepLab }, t('stepLabel'))]
       STEPS.forEach((entry, index) => {
@@ -2686,12 +3079,205 @@ window.__ModuleLoader__.load({
       return (key) => key
     }
 
+    /** 一组最多先摆几条，其余折成「展开其余 N 个会话」（原生就是这么折的）。 */
+    const GROUP_PREVIEW = 5
+
+    /**
+     * 把会话按工作区分组——原生侧栏的「按工作区」分组方式。
+     * 工作区认两个线索：它自己的 `sessionIds`（权威），或会话的 `cwd` 与它 `path` 同一条。
+     * 没挂到任何一个工作区的会话落到「未分组」。
+     *
+     * **只列有写作会话的工作区**：写作会话本来就不在的目录（比如只在原生对话里用过的
+     * 工作区）不在这里展示——左列是「我的写作在哪儿」，不是 DSH 的全部工作区清单。
+     * 要换目录写新篇，走新会话首屏工作区标签 / 头部「添加工作区…」的原生目录菜单。
+     */
+    function buildGroups(rows, workspaces, currentWorkspaceId, t) {
+      const list = Array.isArray(workspaces) ? workspaces : []
+      const groups = []
+      const used = new Set()
+      list.forEach((workspace) => {
+        if (!workspace || !workspace.id) return
+        const ids = new Set(Array.isArray(workspace.sessionIds) ? workspace.sessionIds : [])
+        const path = typeof workspace.path === 'string' ? workspace.path.toLowerCase() : ''
+        const members = rows.filter(row => !used.has(row.id) && (
+          ids.has(row.id)
+          || (path !== '' && typeof row.cwd === 'string' && row.cwd.toLowerCase() === path)
+        ))
+        // 这个目录里没有写作会话：不展示（不是「所有工作区」的列表）。
+        if (members.length === 0) return
+        const isCurrent = workspace.id === currentWorkspaceId
+        members.forEach(member => used.add(member.id))
+        groups.push({
+          id: workspace.id,
+          title: workspace.title || workspace.path || workspace.id,
+          members: members,
+          current: isCurrent,
+        })
+      })
+      const loose = rows.filter(row => !used.has(row.id))
+      if (loose.length > 0) {
+        groups.push({ id: '', title: t('wsUngrouped'), members: loose, current: false })
+      }
+      return groups
+    }
+
+    /**
+     * 左列一组：工作区标题一行（文件夹 + 名字，悬停铺底、悬停出「＋」），
+     * 它下面的会话缩进 16px，单行 32；超过 5 条折出一行「展开其余 N 个会话」。
+     */
+    function SessionsGroup({ group, selectedId, hasArchive, t, onOpen, onArchive, onNewHere }) {
+      const [open, setOpen] = useState(true)
+      const [expanded, setExpanded] = useState(false)
+      const total = group.members.length
+      const visible = open ? (expanded ? group.members : group.members.slice(0, GROUP_PREVIEW)) : []
+      const rest = open ? total - visible.length : 0
+
+      const rowOf = (row) => h('div', {
+        key: row.id,
+        style: S.wsRowWrap,
+        'data-ws-row': row.id,
+      }, [
+        h('button', {
+          key: 'row',
+          type: 'button',
+          style: S.wsRow,
+          'data-ws-session': row.id,
+          'data-active': selectedId === row.id ? 'true' : 'false',
+          title: row.displayTitle || row.id,
+          onClick: () => {
+            if (typeof onOpen === 'function') onOpen(row.id)
+          },
+        }, [
+          row.statusLabel
+            ? h('span', {
+              key: 'd',
+              style: S.wsStatusDot(row.status),
+              title: row.statusLabel,
+              'data-ws-status': row.status || '',
+            })
+            : null,
+          h('span', {
+            key: 't',
+            style: S.wsRowTitle,
+            'data-ws-rowtitle': '',
+          }, row.displayTitle || row.id),
+          row.blank
+            ? h('span', { key: 'm', style: S.wsRowWhen, 'data-ws-rowwhen': '' }, t('wsBlank'))
+            : (row.when
+              ? h('span', { key: 'w', style: S.wsRowWhen, 'data-ws-rowwhen': '' }, row.when)
+              : null),
+        ]),
+        hasArchive
+          ? h('button', {
+            key: 'archive',
+            type: 'button',
+            style: S.wsRowArchive,
+            title: t('wsArchiveHint'),
+            'data-ws-archive': row.id,
+            onClick: (event) => {
+              if (event && typeof event.stopPropagation === 'function') event.stopPropagation()
+              onArchive(row.id)
+            },
+          }, t('wsArchive'))
+          : null,
+      ])
+
+      return h('div', { style: S.wsGroup, 'data-ws-group': group.id || '' }, [
+        h('div', {
+          key: 'head',
+          style: S.wsGroupHead,
+          'data-ws-group-head': group.id || '',
+        }, [
+          h('button', {
+            key: 'toggle',
+            type: 'button',
+            style: S.wsGroupToggle,
+            title: group.title,
+            'data-ws-group-toggle': group.id || '',
+            'aria-expanded': open ? 'true' : 'false',
+            onClick: () => setOpen(!open),
+          }, [
+            h('span', {
+              key: 'f',
+              style: S.wsGroupSlot,
+              'aria-hidden': 'true',
+              dangerouslySetInnerHTML: { __html: iconSvg(ICON_FOLDER_CLOSE) },
+            }),
+            h('span', { key: 't', style: S.wsGroupTitle }, group.title),
+          ]),
+          group.id !== '' && typeof onNewHere === 'function'
+            ? h('button', {
+              key: 'new',
+              type: 'button',
+              style: S.wsGroupAction,
+              title: t('wsGroupNew'),
+              'data-ws-group-new': group.id,
+              onClick: () => onNewHere(group.id),
+            }, '＋')
+            : null,
+        ]),
+        ...visible.map(rowOf),
+        rest > 0
+          ? h('button', {
+            key: 'more',
+            type: 'button',
+            style: S.wsGroupMore,
+            'data-ws-group-more': group.id || '',
+            onClick: () => setExpanded(true),
+          }, t('wsExpandMore').replace('{n}', String(rest)))
+          : null,
+      ])
+    }
+    /**
+     * 左列头部的「添加工作区…」按钮：用原生 `workspace.picker` factory 弹菜单
+     * （已有工作区列表 + 添加工作区… → 系统目录选择器）。选中的目录走 onPickWorkspace，
+     * 跟组标题上的「＋」、首屏的工作区标签走同一条「在那个目录里开一篇」的路。
+     * 老宿主没有这个 factory（没有 renderFactorySlot）时不摆一个点了没反应的按钮。
+     */
+    function WorkspaceAddButton({ t, renderFactorySlot, selectedId, onPick }) {
+      const [open, setOpen] = useState(false)
+      const anchorRef = useRef(null)
+      if (typeof renderFactorySlot !== 'function') return null
+      return h('span', { style: { display: 'contents' } }, [
+        h('button', {
+          key: 'btn',
+          type: 'button',
+          ref: anchorRef,
+          style: S.wsLeftAdd,
+          title: t('wsAddWorkspaceHint'),
+          'aria-label': t('wsAddWorkspace'),
+          'aria-haspopup': 'menu',
+          'aria-expanded': open ? 'true' : 'false',
+          'data-ws-add-workspace': '',
+          onClick: () => setOpen(!open),
+        }, h('span', {
+          key: 'i',
+          style: S.wsLeftAddIcon,
+          'aria-hidden': 'true',
+          dangerouslySetInnerHTML: { __html: iconSvg(ICON_WORKSPACE_ADD, 16) },
+        })),
+        // 菜单必须**一直挂着**（open 只传开关）：点「添加工作区…」时原生菜单会先
+        // onClose 再打开目录选择流程，若这时把 factory 卸掉，目录选择器的回调也会被
+        // 一起卸掉——用户选了文件夹却什么都不发生。
+        renderFactorySlot('workspace.picker', {
+          open: open === true,
+          anchorRef: anchorRef,
+          selectedId: selectedId || undefined,
+          onPick: (workspaceId) => {
+            setOpen(false)
+            if (typeof onPick === 'function') onPick(workspaceId)
+          },
+          onClose: () => setOpen(false),
+        }),
+      ])
+    }
+
     /**
      * 左列：写作会话。
      * 只列 `agentPreset === 'ecnu-writing'` 的会话（普通聊天不混进来），点一行进那一篇。
      * 这是 2026-11-27 会议「左侧栏」的落地：篇目按会话排，一篇 = 一个会话。
      */
-    function SessionsColumn({ rows, unbound, t, onNew, onOpen, selectedId, width, onArchive, undo, onUndo, archivedCount, blankCount, onClearBlank, workspaces, currentWorkspaceId, onPickWorkspace, collapsed, onToggle }) {
+    function SessionsColumn({ rows, unbound, t, onNew, onOpen, selectedId, width, onArchive, undo, onUndo, archivedCount, blankCount, onClearBlank, workspaces, currentWorkspaceId, onPickWorkspace, renderFactorySlot, collapsed, onToggle }) {
       // 收起状态：只留一条窄轨（展开按钮 + 竖排标题 + 篇数），把宽度让给对话区。
       if (collapsed === true) {
         return h('div', {
@@ -2715,43 +3301,20 @@ window.__ModuleLoader__.load({
           ]),
         ])
       }
-      const items = rows.length > 0
-        ? rows.map(row => h('div', {
-          key: row.id,
-          style: S.wsRowWrap,
-          'data-ws-row': row.id,
-        }, [
-          h('button', {
-            key: 'row',
-            type: 'button',
-            style: S.wsRow(selectedId === row.id),
-            'data-ws-session': row.id,
-            'data-active': selectedId === row.id ? 'true' : 'false',
-            title: row.displayTitle || row.id,
-            onClick: () => {
-              if (typeof onOpen === 'function') onOpen(row.id)
-            },
-          }, [
-            h('span', { key: 't', style: S.wsRowTitle }, row.displayTitle || row.id),
-            h('span', { key: 'm', style: S.wsRowMeta }, [
-              row.status ? h('span', { key: 's', style: pillTone(row.status, S.pill) }, row.status) : null,
-              h('span', { key: 'b' }, row.blank ? t('wsBlank') : (row.when || t('wsPending'))),
-            ]),
-          ]),
-          typeof onArchive === 'function'
-            ? h('button', {
-              key: 'archive',
-              type: 'button',
-              style: S.wsRowArchive,
-              title: t('wsArchiveHint'),
-              'data-ws-archive': row.id,
-              onClick: (event) => {
-                if (event && typeof event.stopPropagation === 'function') event.stopPropagation()
-                onArchive(row.id)
-              },
-            }, t('wsArchive'))
-            : null,
-        ]))
+      // 归档按钮绝对定位在行右上角：标题右侧要让出位置，否则长标题会钻到按钮底下。
+      const hasArchive = typeof onArchive === 'function'
+      const groups = buildGroups(rows, workspaces, currentWorkspaceId, t)
+      const items = groups.length > 0
+        ? groups.map(group => h(SessionsGroup, {
+          key: group.id || '__loose',
+          group: group,
+          selectedId: selectedId,
+          hasArchive: hasArchive,
+          t: t,
+          onOpen: onOpen,
+          onArchive: onArchive,
+          onNewHere: typeof onPickWorkspace === 'function' ? onPickWorkspace : null,
+        }))
         : [h('div', { key: 'empty', style: S.wsLeftEmpty }, t('wsSessionsEmpty'))]
 
       return h('div', {
@@ -2777,49 +3340,32 @@ window.__ModuleLoader__.load({
             type: 'button',
             style: S.wsLeftNew,
             title: t('homeNewHint'),
-            onClick: () => {
-              if (typeof onNew === 'function') onNew()
+            'data-ws-new': '',
+            onClick: (event) => {
+              if (typeof onNew === 'function') onNew(event && event.currentTarget)
             },
           }, t('wsNewShort')),
+          h(WorkspaceAddButton, {
+            key: 'add-workspace',
+            t,
+            renderFactorySlot,
+            selectedId: currentWorkspaceId,
+            onPick: onPickWorkspace,
+          }),
         ]),
-        Array.isArray(workspaces) && workspaces.length > 0 && typeof onPickWorkspace === 'function'
-          ? h('div', { key: 'pick', style: S.wsLeftPick }, [
-            h('span', { key: 'l', style: S.wsLeftPickLabel }, t('wsWorkspaceLabel')),
-            h('select', {
-              key: 's',
-              style: S.wsLeftPickSelect,
-              title: t('wsWorkspaceHint'),
-              'data-ws-workspace-pick': '',
-              value: currentWorkspaceId || '',
-              onChange: (event) => {
-                const next = event && event.target ? event.target.value : ''
-                if (next) onPickWorkspace(next)
-              },
-            }, [
-              currentWorkspaceId ? null : h('option', { key: '', value: '' }, t('wsWorkspaceNone')),
-              ...workspaces.map(workspace => h('option', {
-                key: workspace.id,
-                value: workspace.id,
-                title: workspace.path,
-              }, workspace.title || workspace.path || workspace.id)),
-            ]),
-          ])
-          : null,
         h('div', { key: 'list', style: S.wsLeftList }, items),
         unbound.length > 0
           ? h('div', { key: 'unbound', style: S.wsUnbound }, [
-            h('div', { key: 'h', style: S.homeSectionTitle }, `${t('wsUnbound')} ${unbound.length}`),
+            h('div', { key: 'h', style: S.wsUnboundHead }, `${t('wsUnbound')} ${unbound.length}`),
             ...unbound.slice(0, 3).map(task => h('div', { key: task.id, style: S.wsUnboundRow }, [
-              h('span', { key: 'i', style: S.badge }, task.id),
+              h('span', { key: 'i', style: S.wsUnboundId }, task.id),
               h('span', {
                 key: 't',
-                style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+                style: S.wsUnboundTitle,
+                title: task.title || '',
               }, task.title || '—'),
             ])),
-            h('div', {
-              key: 'hint',
-              style: { fontSize: 10.5, lineHeight: 1.6, color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))' },
-            }, t('wsUnboundHint')),
+            h('div', { key: 'hint', style: S.wsUnboundHint }, t('wsUnboundHint')),
           ])
           : null,
         h('div', { key: 'foot', style: S.wsLeftFoot }, [
@@ -3076,6 +3622,53 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 新会话首屏「工作区」标签的菜单。
+     *
+     * 原生 ConversationContent 自己画了 [📁 工作区 ▾] 这个按钮，按钮点开后渲染的是 slot
+     * `conversation.hero.workspace`；原生占位者（priority 0）选中目录后会走
+     * `uiWorkspace.openWorkspace`——新建一个不带写作 preset 的空白会话、并把主视图切回
+     * 原生会话页，人就从写作工作台里被踢出去了。所以这里挂一个更高优先级的占位者
+     * （priority -1，数值小的先渲染）：
+     *   - 写作工作台打开时：菜单 / 「添加工作区…」/系统目录选择器都仍是原生
+     *     `workspace.picker` factory，选中后交给插件自己的 `runtime.chooseWorkspace`
+     *     （在选的目录里开一篇带写作 preset 的空白会话），留在工作台里；
+     *   - 别处（普通会话首屏）：原样调用 slot 给的 onPick，行为与没装本插件时一致。
+     * 这就是原生新会话的「选目录」入口：一眼能看到当前目录，点开能换目录或添加工作区。
+     */
+    function HeroWorkspacePicker(props) {
+      // 标准 hook 只有宿主才给；离线单测/预览没有时按「不在写作面板里」处理。
+      if (typeof props.usePanelInfo === 'function') return h(HeroWorkspacePickerLive, props)
+      return h(HeroWorkspacePickerMenu, { ...props, inPanel: false })
+    }
+
+    function HeroWorkspacePickerLive(props) {
+      const inPanel = props.usePanelInfo(info => Boolean(info && info.activePanelId === PANEL_ID))
+      return h(HeroWorkspacePickerMenu, { ...props, inPanel })
+    }
+
+    function HeroWorkspacePickerMenu(props) {
+      const renderFactorySlot = props && props.renderFactorySlot
+      const pickFromSlot = props && props.onPick
+      const close = props && props.onClose
+      const pick = (workspaceId) => {
+        if (props.inPanel === true && typeof runtime.chooseWorkspace === 'function') {
+          if (typeof close === 'function') close()
+          runtime.chooseWorkspace(workspaceId)
+          return
+        }
+        if (typeof pickFromSlot === 'function') pickFromSlot(workspaceId)
+      }
+      if (typeof renderFactorySlot !== 'function') return null
+      return renderFactorySlot('workspace.picker', {
+        open: props.open === true,
+        anchorRef: props.anchorRef,
+        selectedId: props.selectedId,
+        onPick: pick,
+        onClose: close,
+      })
+    }
+
+    /**
      * 整页工作区：左「写作会话」、中「原生对话（含输入框）」或首页、右「审查」。
      * 中列挂的是 `conversation.content` factory：真对话、真输入框，不复制一份。
      */
@@ -3087,6 +3680,15 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState('')
       const [error, setError] = useState('')
       const [attempt, setAttempt] = useState(0)
+      // 左列/欢迎页弹「选择目录」菜单时的状态：菜单本体是原生 workspace.picker factory
+      // （已有工作区 + 添加工作区… → 系统目录选择器），锚点就是被点的那颗按钮。
+      const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false)
+      const workspacePickerAnchor = useRef(null)
+      const openWorkspacePicker = (anchor) => {
+        if (anchor) workspacePickerAnchor.current = anchor
+        setWorkspacePickerOpen(true)
+      }
+      const closeWorkspacePicker = () => setWorkspacePickerOpen(false)
       // 同步判断界面服务是否就绪：没就绪直接给出可重试的提示，不假装能开会话。
       const ready = typeof props.ready === 'function' ? props.ready() !== false : true
 
@@ -3272,10 +3874,13 @@ window.__ModuleLoader__.load({
       const unbound = tasks.filter(task => task && task.id && !task.session_id)
       const onOpenSession = typeof props.onOpenSession === 'function' ? props.onOpenSession : null
 
-      const statusOf = (sessionId) => {
-        const hit = tasks.find(task => task && task.session_id === sessionId)
-        return hit ? hit.status : null
-      }
+      // 一篇的「状态」三件套：枚举（配色用）、人话（显示用）、第几步（左列进度用）。
+      const statusFieldsOf = (task) => ({
+        status: task ? task.status : null,
+        statusLabel: statusTextOf(task),
+        step: task && Number.isInteger(task.step) ? task.step : null,
+      })
+      const taskOf = (sessionId) => tasks.find(task => task && task.session_id === sessionId) || null
       const list = props.sessionList
       let rows = []
       if (Array.isArray(props.rows)) {
@@ -3290,8 +3895,8 @@ window.__ModuleLoader__.load({
             displayTitle: row.displayTitle || row.title || row.id,
             blank: row.blank === true,
             cwd: typeof row.cwd === 'string' ? row.cwd : undefined,
-            status: statusOf(row.id),
-            when: row.updatedAt ? new Date(Number(row.updatedAt)).toLocaleDateString() : '',
+            ...statusFieldsOf(taskOf(row.id)),
+            when: row.updatedAt ? timeAgoOf(row.updatedAt, Date.now(), t) : '',
           }))
       } else {
         // 没有会话钩子时（离线预览/单测）退回任务表：任务里挂着会话 id 的照样能点开。
@@ -3301,7 +3906,7 @@ window.__ModuleLoader__.load({
             id: task.session_id,
             displayTitle: task.title || task.id,
             blank: false,
-            status: task.status,
+            ...statusFieldsOf(task),
             when: '',
           }))
       }
@@ -3398,9 +4003,10 @@ window.__ModuleLoader__.load({
       /**
        * 在指定目录里开一篇（或在同一目录里接着用已有的空会话）。
        *
-       * `＋ 新建` 与左列的「目录」下拉共用这一条路：两条都是「在某个目录里要一篇能写字的
-       * 空会话」，区别只是目录从哪来。宿主一 create 就把会话落盘，所以能复用就复用；
-       * 只认同一个目录里的那一篇——别的目录里遗留的空会话不去碰，免得新文章又落到那个目录。
+       * 左列每组的「＋」、左列头部的「添加工作区…」、首屏的工作区标签共用这一条路：
+       * 都是「在某个目录里要一篇能写字的空会话」，区别只是目录从哪来。宿主一 create
+       * 就把会话落盘，所以能复用就复用；只认同一个目录里的那一篇——别的目录里遗留的
+       * 空会话不去碰，免得新文章又落到那个目录。
        */
       const openBlankIn = (target) => {
         const sessions = sessionsOf()
@@ -3411,8 +4017,14 @@ window.__ModuleLoader__.load({
         setError('')
         const recentCwd = workspaceCwdOf(rows)
         const blanks = rows.filter(row => row && row.blank === true)
+        const items = props.workspaceSnapshot && Array.isArray(props.workspaceSnapshot.items)
+          ? props.workspaceSnapshot.items
+          : []
+        const targetItem = target ? items.find(item => item && item.workspaceId === target) : null
+        const targetPath = targetItem && typeof targetItem.path === 'string' ? targetItem.path : ''
         const blankRow = target
-          ? blanks.find(row => workspaceOwnerOf(props.workspaceSnapshot, row.id) === target)
+          ? blanks.find(row => workspaceOwnerOf(props.workspaceSnapshot, row.id) === target
+            || (targetPath !== '' && normalizePath(row.cwd) === normalizePath(targetPath)))
           : blanks.find(row => normalizePath(row.cwd) === normalizePath(recentCwd))
         if (blankRow) {
           selectSession(blankRow.id)
@@ -3435,8 +4047,10 @@ window.__ModuleLoader__.load({
           })
           .catch(() => setError(t('homeNewFailed')))
       }
+      // 首屏的工作区菜单（HeroWorkspacePicker）走这里：把「在选的目录里开一篇」接回本组件。
+      runtime.chooseWorkspace = openBlankIn
 
-      const createSession = () => {
+      const createSession = (anchor) => {
         if (!canEmbed) {
           if (!ready || typeof props.onNew !== 'function') {
             setError(t('enterFailed'))
@@ -3451,7 +4065,15 @@ window.__ModuleLoader__.load({
           if (!ok) setError(t('enterFailed'))
           return
         }
-        openBlankIn(targetWorkspaceId(props.workspaceSnapshot, rows, selectedId))
+        const snapshot = props.workspaceSnapshot
+        const target = targetWorkspaceId(snapshot, rows, selectedId)
+        // 一个工作区都认不出（比如刚装好还没加过目录）：原生首屏也起不来，这时先弹原生的
+        // 目录选择菜单（已有工作区 + 添加工作区…），选好目录再开篇，别落到 profile 目录里。
+        if (!target && snapshot && snapshot.phase === 'ready' && typeof props.renderFactorySlot === 'function') {
+          openWorkspacePicker(anchor)
+          return
+        }
+        openBlankIn(target)
       }
 
       const resumeLast = () => {
@@ -3480,8 +4102,9 @@ window.__ModuleLoader__.load({
         selectSession(recent.id)
       }
 
-      // 左列「目录」下拉：新开的一篇放在哪个目录。原生首屏那个「工作区」标签走
-      // `openWorkspace`（会新建会话并把主视图切走），所以那个藏掉，改用这个。
+      // 左列按工作区分组（原生侧栏的「按工作区」）：会话挂在各自工作区下面，
+      // 组标题上的「＋」就在那个目录里开一篇。原生首屏那个「工作区」标签走
+      // `openWorkspace`（会新建会话并把主视图切走），所以那个藏掉。
       const workspaceOptions = (props.workspaceSnapshot && Array.isArray(props.workspaceSnapshot.items)
         ? props.workspaceSnapshot.items
         : [])
@@ -3490,6 +4113,7 @@ window.__ModuleLoader__.load({
           id: item.workspaceId,
           title: typeof item.title === 'string' ? item.title : '',
           path: typeof item.path === 'string' ? item.path : '',
+          sessionIds: Array.isArray(item.sessionIds) ? item.sessionIds : [],
         }))
       const currentWorkspaceId = targetWorkspaceId(props.workspaceSnapshot, rows, selectedId)
 
@@ -3533,7 +4157,7 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 style: S.welcomeCta,
                 title: t('homeNewHint'),
-                onClick: createSession,
+                onClick: (event) => createSession(event && event.currentTarget),
               }, t('homeNew')),
             ]),
             h('p', { key: 'hint', style: S.welcomeHint }, t('welcomeHint')),
@@ -3618,6 +4242,7 @@ window.__ModuleLoader__.load({
           onClearBlank: clearBlankSessions,
           workspaces: workspaceOptions,
           currentWorkspaceId: currentWorkspaceId,
+          renderFactorySlot: props.renderFactorySlot,
           onPickWorkspace: (workspaceId) => {
             if (typeof workspaceId === 'string' && workspaceId !== '') openBlankIn(workspaceId)
           },
@@ -3627,6 +4252,20 @@ window.__ModuleLoader__.load({
         center,
         divider('right'),
         right,
+        // 左列 / 欢迎页的「选择目录」菜单：原生 workspace.picker factory（已有工作区 +
+        // 添加工作区… → 系统目录选择器），选哪个目录就在那儿开/复用一篇空白写作会话。
+        typeof props.renderFactorySlot === 'function'
+          ? props.renderFactorySlot('workspace.picker', {
+            open: workspacePickerOpen,
+            anchorRef: workspacePickerAnchor,
+            selectedId: currentWorkspaceId || undefined,
+            onPick: (workspaceId) => {
+              setWorkspacePickerOpen(false)
+              if (typeof workspaceId === 'string' && workspaceId !== '') openBlankIn(workspaceId)
+            },
+            onClose: closeWorkspacePicker,
+          })
+          : null,
       ])
     }
 
@@ -3757,10 +4396,16 @@ window.__ModuleLoader__.load({
 
       return h('div', { style: S.dock, 'data-writing-dock': '' }, [
         h(StepBar, { key: 'steps', step, t, onPick: openStep }),
+        // 主行只留「写到哪、要不要人动手、去哪儿操作」；素材统计与篇目数折到第二行，
+        // 免得在窄的对话列里挤成三行。任务号不再上屏，挂到标题的 tooltip 上。
         h('div', { key: 'bar', style: S.dockBar }, [
-          h('span', { key: 'title', style: S.title }, t('dockTitle')),
+          h('span', {
+            key: 'title',
+            style: S.title,
+            title: task ? `${t('dockTitle')} · ${task.id}` : t('dockTitle'),
+          }, t('dockTitle')),
           task
-            ? h('span', { key: 'status', style: pillTone(task.status, S.pill) }, task.status_label || task.status)
+            ? h('span', { key: 'status', style: pillTone(task.status, S.pill) }, statusTextOf(task))
             : h('span', { key: 'status', style: S.pill }, t('noTask')),
           pending > 0
             ? h('button', {
@@ -3771,19 +4416,7 @@ window.__ModuleLoader__.load({
               onClick: () => showVerification(null),
             }, `${t('verifyCount')} ${pending}`)
             : null,
-          corpus && corpus.materials === 0
-            ? h('span', { key: 'stats', style: S.muted }, t('emptyDockHint'))
-            : (corpus
-              ? h('span', { key: 'stats', style: S.muted },
-                `${corpus.materials} ${t('materials')} · ${corpus.paragraphs} ${t('paragraphs')} · ${corpus.images} ${t('images')}`)
-              : null),
-          task && task.no_sources
-            ? h('span', { key: 'nosrc', style: S.chip }, t('noSourcesTask'))
-            : null,
-          task ? h('span', { key: 'id', style: S.badge }, task.id) : null,
-          othersAll.length > 0
-            ? h('span', { key: 'others', style: S.chip }, `${t('othersToggle')} ${othersAll.length}`)
-            : null,
+          h('span', { key: 'grow', style: S.grow }),
           onNew
             ? h('button', {
               key: 'new',
@@ -3795,13 +4428,26 @@ window.__ModuleLoader__.load({
               },
             }, t('newArticle'))
             : null,
-          h('span', { key: 'grow', style: S.grow }),
           h('button', {
             key: 'toggle',
             type: 'button',
             style: S.dockToggle,
             onClick: () => setOpen(value => !value),
           }, open ? t('dockCollapse') : t('dockExpand')),
+        ]),
+        h('div', { key: 'meta', style: S.dockMeta }, [
+          corpus && corpus.materials === 0
+            ? h('span', { key: 'stats', style: S.muted }, t('emptyDockHint'))
+            : (corpus
+              ? h('span', { key: 'stats', style: S.muted },
+                `${corpus.materials} ${t('materials')} · ${corpus.paragraphs} ${t('paragraphs')} · ${corpus.images} ${t('images')}`)
+              : null),
+          task && task.no_sources
+            ? h('span', { key: 'nosrc', style: S.chip }, t('noSourcesTask'))
+            : null,
+          othersAll.length > 0
+            ? h('span', { key: 'others', style: S.chip }, `${t('othersToggle')} ${othersAll.length}`)
+            : null,
         ]),
         notice ? h('div', { key: 'notice', style: S.muted }, notice) : null,
         !task && unbound.length > 0
@@ -3814,9 +4460,11 @@ window.__ModuleLoader__.load({
             style: S.othersRow,
             'data-other-task': entry.id,
           }, [
-            h('span', { key: 'id', style: S.badge }, entry.id),
-            h('span', { key: 'status', style: pillTone(entry.status, S.pill) }, entry.status),
-            h('span', { key: 'title', style: S.othersTitle, title: entry.title }, entry.title || '—'),
+            h('span', { key: 'status', style: S.othersStatus }, [
+              h('span', { key: 'd', style: S.wsStatusDot(entry.status) }),
+              statusTextOf(entry) || '',
+            ]),
+            h('span', { key: 'title', style: S.othersTitle, title: `${entry.id} · ${entry.title || ''}` }, entry.title || '—'),
             h('span', { key: 'grow', style: S.grow }),
             entry.session_id && onOpenSession
               ? h('button', {
@@ -3946,7 +4594,7 @@ window.__ModuleLoader__.load({
           ? h('span', { key: 'm', style: S.verifyChip(verifyTone('issue')) }, String(state.materials.length))
           : null,
         task ? h('span', { key: 'task', style: S.badge }, task.id) : null,
-        task ? h('span', { key: 'st', style: pillTone(task.status, S.pill) }, task.status_label || task.status) : null,
+        task ? h('span', { key: 'st', style: pillTone(task.status, S.pill) }, statusTextOf(task)) : null,
         h('span', { key: 'grow', style: S.grow }),
       ])
 
@@ -3955,39 +4603,39 @@ window.__ModuleLoader__.load({
         cached ? `${t('snapshotAt')} ${new Date(cached.at).toLocaleString()}` : null,
       ].filter(Boolean)
 
-      // 右栏三个入口：知识库（素材与范文）/ 审查报告（待核实条目）/ 个性化指令。
-      // 2026-11-27 会议：三个入口放在同一个页签里，不各占一个页签，免得右栏被挤满。
+      // 右栏三个入口：知识库 / 审查报告 / 个性化指令。
+      // 做成一条分段控件（原生就是这种「一格一个、选中那格浮起来」的样子），
+      // 原来的副标题折进 tooltip，窄右栏里也读得全。
       const entriesRow = h('div', { key: 'entries', style: S.entries }, [
         h('button', {
           key: 'kb',
           type: 'button',
           style: S.entry(pane === 'kb', false),
           'data-entry': 'kb',
+          title: t('entryKbSub'),
           onClick: () => setPane('kb'),
-        }, [
-          h('span', { key: 'n', style: S.entryName }, t('entryKb')),
-          h('span', { key: 's', style: S.entrySub }, t('entryKbSub')),
-        ]),
+        }, h('span', { key: 'n', style: S.entryName }, t('entryKb'))),
         h('button', {
           key: 'audit',
           type: 'button',
           style: S.entry(pane === 'audit', false),
           'data-entry': 'audit',
+          title: t('entryAuditSub'),
           onClick: () => setPane('audit'),
         }, [
           h('span', { key: 'n', style: S.entryName }, t('entryAudit')),
-          h('span', { key: 's', style: S.entrySub }, ver && ver.total > 0 ? `${t('entryAuditSub')} ${ver.total}` : t('entryAuditSub')),
+          ver && ver.total > 0
+            ? h('span', { key: 'c', style: S.entryCount }, String(ver.total))
+            : null,
         ]),
         h('button', {
           key: 'pref',
           type: 'button',
           style: S.entry(pane === 'pref', false),
           'data-entry': 'pref',
+          title: t('entryPrefSub'),
           onClick: () => setPane('pref'),
-        }, [
-          h('span', { key: 'n', style: S.entryName }, t('entryPref')),
-          h('span', { key: 's', style: S.entrySub }, t('entryPrefSub')),
-        ]),
+        }, h('span', { key: 'n', style: S.entryName }, t('entryPref'))),
       ])
 
       const frame = children => h('div', { style: S.verifyPanel }, [entriesRow, ...children])
@@ -4120,6 +4768,8 @@ window.__ModuleLoader__.load({
 
     /** 把宽度收进允许区间；读不出数字就用默认值。 */
     function clampWidth(value, range) {
+      // 没存过就是「用默认宽度」——Number(null) 是 0，别让它被夹成最小宽度 176。
+      if (value === null || value === undefined || value === '') return range.def
       const number = Number(value)
       if (!Number.isFinite(number)) return range.def
       return Math.min(range.max, Math.max(range.min, Math.round(number)))
@@ -4345,6 +4995,19 @@ window.__ModuleLoader__.load({
         onOpenSession: sessionId => openArticleSession(ctx, sessionId),
       })))
 
+      // 3b) 新会话首屏的「工作区」选择菜单（原生 [📁 工作区 ▾] 按钮点开的那一层）。
+      //     优先级 -1 高于自带的 0：写作工作台里选中目录后留在工作台开篇；别处仍按原生走。
+      //     用 ctx.slots.inject 等 slot 声明，宿主没有这一层时整块跳过，不影响其它 UI。
+      try {
+        ctx.slots.inject('conversation.hero.workspace', () => ctx.slots.register({
+          name: 'conversation.hero.workspace',
+          priority: -1,
+          locale: LOCALE_NS,
+        }, HeroWorkspacePicker))
+      } catch (error) {
+        warnOnce('hero workspace picker', error)
+      }
+
       // 4) 中间栏：整页工作区（左「写作会话」/ 中「原生对话」/ 右「审查」）。
       //    中列挂的是原生 `conversation.content` factory（真对话、真输入框），
       //    所以 main 要声明一个 session 作用域的子 slot，用它拿到 SessionProvider。
@@ -4474,6 +5137,8 @@ window.__ModuleLoader__.load({
       HomePanel,
       WorkspacePage,
       SessionsColumn,
+      WorkspaceAddButton,
+      HeroWorkspacePicker,
       ConversationHost,
       WorkbenchDock,
       FlowCard,
@@ -4483,6 +5148,11 @@ window.__ModuleLoader__.load({
       REVIEW_LABEL,
       itemsForCite,
       expandRef,
+      SessionsGroup: SessionsGroup,
+      buildGroups: buildGroups,
+      timeAgoOf: timeAgoOf,
+      // 预览与测试要按真实样式渲染（hover 才出现的行内按钮只有靠这张表才看得见）。
+      __styles: CONV_STYLES,
     }
     const api = { apply, inject, __ui }
     if (typeof exports === 'object' && exports !== null) {

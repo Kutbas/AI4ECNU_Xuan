@@ -58,8 +58,12 @@ const ReactStub = {
   },
 }
 
-/** 反复渲染直到状态不再变化（最多 8 趟），用来断言「选中会话后中列换成原生对话」。 */
-function renderWithState(component, props, maxPasses = 8) {
+/**
+ * 反复渲染直到状态不再变化（最多 8 趟），用来断言「选中会话后中列换成原生对话」。
+ * interact(tree, pass) 在每一趟渲染之后跑：在里面点按钮触发 setState，下一趟就能看到开出来的菜单。
+ */
+function renderWithState(component, props, options = {}) {
+  const { maxPasses = 8, interact } = typeof options === 'number' ? { maxPasses: options } : options
   const cells = []
   const previous = activeHarness
   let tree = null
@@ -68,11 +72,12 @@ function renderWithState(component, props, maxPasses = 8) {
     let dirty = false
     try {
       tree = component({ ...props })
+      if (typeof interact === 'function' && pass < maxPasses - 1) interact(tree, pass)
     } finally {
       dirty = activeHarness.dirty
       activeHarness = previous
     }
-    if (!dirty) break
+    if (!dirty && pass > 0) break
   }
   return tree
 }
@@ -533,7 +538,8 @@ test('会话内工作台：只在写作会话出现，并展示最近一次快�
   const text = collectText(view).join(' ')
   assert.ok(text.includes('dockTitle'), '应有工作台标题')
   assert.ok(text.includes('76'), '应显示素材库段落数')
-  assert.ok(text.includes('REVIEW_REQUIRED'), '应显示当前任务状态')
+  assert.ok(text.includes('征求意见'), '应显示当前任务状态（中文，不露枚举）')
+  assert.ok(!text.includes('REVIEW_REQUIRED'), '界面上不应出现状态机枚举')
   const toggle = findNode(view, node => node.type === 'button' && collectText(node).join(' ').includes('dockExpand'))
   assert.ok(toggle, '应能展开工作台')
   assert.doesNotThrow(() => toggle.props.onClick())
@@ -661,7 +667,8 @@ test('工作台卡片：渲染素材/方法/审稿与下一步', async () => {
   withTask.task.audit.summary.blocking_issues = 0
   withTask.task.audit.issues = []
   const taskText = collectText(component({ block: blockWithPayload(withTask), t: (key) => key })).join(' ')
-  assert.ok(taskText.includes('REVIEW_REQUIRED'), '应展示任务状态')
+  assert.ok(taskText.includes('征求意见'), '应展示任务状态（中文，不露枚举）')
+  assert.ok(!taskText.includes('REVIEW_REQUIRED'), '卡片上不应出现状态机枚举')
   assert.ok(taskText.includes('T20261102120000-ABCD'))
   assert.ok(taskText.includes('正文草稿'), '有草稿时应默认展示草稿页')
   assert.ok(taskText.includes('无机器可判定的待核实项'), '草稿页应提示审稿结论')
@@ -1030,7 +1037,7 @@ test('快照隔离：A 会话的快照不会出现在 B 会话里', async () => 
   // B 会话：新会话，绝不能显示 A 的内容
   const inB = collectText(dock({ useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-b' })).join(' ')
   assert.ok(!inB.includes('verifyCount 3'), 'B 会话不应看到 A 的待核实条目：' + inB)
-  assert.ok(!inB.includes('REVIEW_REQUIRED'), 'B 会话不应看到 A 的任务状态')
+  assert.ok(!inB.includes('征求意见'), 'B 会话不应看到 A 的任务状态')
   assert.ok(
     inB.includes('noSnapshot') || inB.includes('noTask') || inB.includes('heroHint'),
     'B 会话应诚实显示还没有快照（新会话只给一行说明）',
@@ -1739,7 +1746,7 @@ test('整页：「＋ 新建」认不出工作区时不瞎挂，目录对上了�
   assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-1' }], '按目录挂到对应的工作区')
   window.localStorage.removeItem('ecnu-writing-workbench:selected')
 })
-test('左列：「目录」下拉换到别的工作区就另开一篇，不跳出插件', async () => {
+test('左列：会话按工作区分组，标题上的「＋」在该目录里另开一篇', async () => {
   const { moduleExports } = await loadClient()
   const created = []
   const started = []
@@ -1761,35 +1768,105 @@ test('左列：「目录」下拉换到别的工作区就另开一篇，不跳�
   moduleExports.apply(ctx)
   window.localStorage.setItem('ecnu-writing-workbench:selected', 's-cur')
 
+  const snapshot = sessionList([
+    { sessionId: 's-cur', updatedAt: 10, cwd: 'D:\\Documents\\A' },
+    { sessionId: 's-other', updatedAt: 20, cwd: 'D:\\Documents\\B' },
+  ])
+  snapshot.list.getSnapshot().byId['s-cur'].displayTitle = '写一篇课程改革经验材料'
+  snapshot.list.getSnapshot().byId['s-other'].displayTitle = '写一篇实践育人工作模式总结'
+
+  let titles = []
   const page = renderWithState(bySlot.get('main').component, {
     SessionProvider: (props) => props.children,
     renderSlot: () => null,
-    sessionList: sessionList([
-      { sessionId: 's-cur', updatedAt: 10, cwd: 'D:\\Documents\\A' },
-    ]).list.getSnapshot(),
+    sessionList: snapshot.list.getSnapshot(),
     workspaceSnapshot: {
       phase: 'ready',
       items: [
         { workspaceId: 'w-a', title: '党委宣传部', path: 'D:\\Documents\\A', sessionIds: ['s-cur'] },
-        { workspaceId: 'w-b', title: '创新创业人物评选', path: 'D:\\Documents\\B', sessionIds: [] },
+        { workspaceId: 'w-b', title: '创新创业人物评选', path: 'D:\\Documents\\B', sessionIds: ['s-other'] },
       ],
     },
+  }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const groups = findAll(tree, node => node.props && node.props['data-ws-group'] !== undefined)
+      titles = groups.map(group => collectText(group).join(''))
+      const newButton = findNode(tree, node => node.props && node.props['data-ws-group-new'] === 'w-b')
+      if (newButton) newButton.props.onClick()
+    },
   })
+  assert.ok(page, '页面渲染出来了')
+  // 组标题是「文件夹 + 目录名」，会话挂在各自工作区下面，不混不分。
+  assert.deepEqual(
+    findAll(page, node => node.props && node.props['data-ws-group'] !== undefined).map(node => node.props['data-ws-group']),
+    ['w-a', 'w-b'],
+  )
+  assert.match(titles[0], /党委宣传部/, '第一组是当前目录')
+  assert.match(titles[1], /创新创业人物评选/, '第二组是另一个目录')
+  const rowsOfA = findAll(page, node => node.props && node.props['data-ws-row'])
+  assert.ok(rowsOfA.length >= 2, '两篇都各自挂在自己的组里')
 
-  const picker = findNode(page, node => node.type === 'select' && node.props
-    && node.props['data-ws-workspace-pick'] !== undefined)
-  assert.ok(picker, '左列要有「目录」下拉：原生那个工作区标签会把人带出插件')
-  assert.equal(picker.props.value, 'w-a', '下拉默认停在当前这篇所在的目录')
-  const labels = picker.props.children.filter(Boolean).map(option => collectText(option).join(''))
-  assert.deepEqual(labels, ['党委宣传部', '创新创业人物评选'])
-
-  picker.props.onChange({ target: { value: 'w-b' } })
   await new Promise(resolve => setTimeout(resolve, 0))
-  assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-b' }], '在选中的目录里开一篇')
+  assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-b' }], '在点的那一组所在目录里开一篇')
   assert.deepEqual(started, [], '不许走 uiWorkspace.startSession（那会切走主视图）')
   assert.equal(window.localStorage.getItem('ecnu-writing-workbench:selected'), 's-new', '就地切到新开的那一篇')
   window.localStorage.removeItem('ecnu-writing-workbench:selected')
 })
+
+test('左列：一组超过 5 条就折成「展开其余 N 个会话」，原生就是这么折的', async () => {
+  const { moduleExports } = await loadClient()
+  const { SessionsGroup } = moduleExports.__ui
+  const t = (key) => ({
+    wsExpandMore: '展开其余 {n} 个会话',
+    wsBlank: '空白',
+    wsArchive: '归档',
+    wsArchiveHint: '从列表收起来',
+    wsGroupNew: '在这个工作区里新建一篇',
+  }[key] || key)
+  const group = {
+    id: 'w-a',
+    title: '党委宣传部',
+    current: true,
+    members: Array.from({ length: 7 }, (_, index) => ({
+      id: `s-${index}`,
+      displayTitle: `第 ${index + 1} 篇`,
+      when: '1天前',
+      status: 'DRAFT',
+      statusLabel: '撰写初稿',
+    })),
+  }
+
+  const before = SessionsGroup({ group, selectedId: '', hasArchive: false, t, onOpen() {}, onArchive() {}, onNewHere() {} })
+  assert.equal(findAll(before, node => node.props && node.props['data-ws-row']).length, 5, '先摆 5 条')
+  const more = findNode(before, node => node.props && node.props['data-ws-group-more'] !== undefined)
+  assert.ok(more, '多出来的折成一行')
+  assert.equal(collectText(more).join(''), '展开其余 2 个会话', '文案跟原生一致')
+  assert.equal(
+    findNode(before, node => node.props && node.props['data-ws-group-toggle'] !== undefined).props['aria-expanded'],
+    'true',
+    '组默认是展开的',
+  )
+
+  const after = renderWithState(SessionsGroup, {
+    group,
+    selectedId: '',
+    hasArchive: false,
+    t,
+    onOpen() {},
+    onArchive() {},
+    onNewHere() {},
+  }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const button = findNode(tree, node => node.props && node.props['data-ws-group-more'] !== undefined)
+      if (button) button.props.onClick()
+    },
+  })
+  assert.equal(findAll(after, node => node.props && node.props['data-ws-row']).length, 7, '展开后 7 条都在')
+  assert.equal(findNode(after, node => node.props && node.props['data-ws-group-more'] !== undefined), null, '展开了就不再留这一行')
+})
+
 test('整页：左右两列中间有拖拽条，宽度按记住的值来（越界收进区间）', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx({ uiWorkspace: { startSession() {}, openSession() {} } })
@@ -1822,6 +1899,9 @@ test('整页：左右两列中间有拖拽条，宽度按记住的值来（越�
 
   window.localStorage.removeItem('ecnu-writing-workbench:left-width')
   window.localStorage.removeItem('ecnu-writing-workbench:right-width')
+  const page3 = bySlot.get('main').component({})
+  const left3 = findNode(page3, node => node.props && node.props['data-ws-column'] === 'sessions')
+  assert.equal(left3.props.style.width, 244, '没存过宽度就用默认 244，不是被夹成最小宽度')
 })
 
 test('工作台：内嵌原生对话拿不到投影时，写作会话照样显示（不再整条消失）', async () => {
@@ -2090,4 +2170,225 @@ test('注册：五个会改状态的工具各挂一张流程卡片（步骤条�
     ['draft_export', 'draft_save', 'draft_validate', 'writing_task', 'writing_verification', 'writing_workbench'],
     '工作台卡片 + 五张流程卡片',
   )
+})
+
+test('左列：只列有写作会话的工作区，不在那儿写作的空目录不展示', async () => {
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlot } = makeCtx({
+    uiWorkspace: { startSession() {}, openSession() {} },
+    sessions: {
+      retain: () => ({ sessionId: 'x', ready: Promise.resolve('binding'), release() {} }),
+      create: async () => 's-new',
+    },
+  })
+  moduleExports.apply(ctx)
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+
+  const page = renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    sessionList: sessionList([{ sessionId: 's-a', updatedAt: 10, cwd: 'D:\\A' }]).list.getSnapshot(),
+    workspaceSnapshot: {
+      phase: 'ready',
+      items: [
+        { workspaceId: 'w-a', title: '党委宣传部', path: 'D:\\A', sessionIds: ['s-a'] },
+        { workspaceId: 'w-empty', title: '还没写过的目录', path: 'D:\\Empty', sessionIds: [] },
+      ],
+    },
+  })
+
+  const groups = findAll(page, node => node.props && node.props['data-ws-group'] !== undefined)
+  assert.deepEqual(
+    groups.map(group => group.props['data-ws-group']),
+    ['w-a'],
+    '左列是「我的写作在哪儿」：没有写作会话的目录不展示',
+  )
+  assert.equal(
+    findNode(page, node => node.props && node.props['data-ws-group-new'] === 'w-empty'),
+    null,
+    '不在左列出现的目录也就没有组标题的「＋」',
+  )
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+})
+
+test('左列头部：「添加工作区…」按钮用原生 workspace.picker 菜单选目录，选中就在那儿开篇', async () => {
+  const { moduleExports } = await loadClient()
+  const created = []
+  const { ctx, bySlot } = makeCtx({
+    uiWorkspace: { startSession() {}, openSession() {} },
+    sessions: {
+      retain: () => ({ sessionId: 'x', ready: Promise.resolve('binding'), release() {} }),
+      create: async (options) => {
+        created.push(options)
+        return 's-new'
+      },
+    },
+  })
+  moduleExports.apply(ctx)
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+
+  const factoryCalls = []
+  const page = renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    renderFactorySlot: (name, options) => {
+      factoryCalls.push({ name, options })
+      return null
+    },
+    sessionList: sessionList([]).list.getSnapshot(),
+    workspaceSnapshot: {
+      phase: 'ready',
+      items: [{ workspaceId: 'w-a', title: '党委宣传部', path: 'D:\\A', sessionIds: [] }],
+    },
+  }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const button = findNode(tree, node => node.props && node.props['data-ws-add-workspace'] !== undefined)
+      if (button) button.props.onClick()
+    },
+  })
+  assert.ok(page, '页面渲染出来了')
+  const opened = factoryCalls.filter(call => call.name === 'workspace.picker' && call.options.open === true)
+  assert.equal(opened.length, 1, '点按钮后弹出原生目录选择菜单')
+  opened[0].options.onPick('w-new')
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-new' }], '在选的目录里开写作会话')
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+})
+
+test('新会话首屏：工作区标签不被藏掉，菜单在写作面板里选目录仍留在工作台', async () => {
+  const { moduleExports } = await loadClient()
+  assert.ok(!moduleExports.__ui.__styles.includes('heroWorkspaceRow'), '原生首屏的工作区标签不再用 CSS 藏起来')
+
+  // 先渲染整页，让插件把「选目录后开篇」的处理函数装上。
+  const created = []
+  const { ctx, bySlot } = makeCtx({
+    uiWorkspace: { startSession() {}, openSession() {} },
+    sessions: {
+      retain: () => ({ sessionId: 's-a', ready: Promise.resolve('binding'), release() {} }),
+      create: async (options) => {
+        created.push(options)
+        return 's-new'
+      },
+    },
+  })
+  moduleExports.apply(ctx)
+  window.localStorage.setItem('ecnu-writing-workbench:selected', 's-a')
+  renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    sessionList: sessionList([{ sessionId: 's-a', updatedAt: 10, cwd: 'D:\\A' }]).list.getSnapshot(),
+  })
+
+  const calls = []
+  const renderFactorySlot = (name, options) => {
+    calls.push({ name, options })
+    return null
+  }
+  const makePicker = (activePanelId, picked) => moduleExports.__ui.HeroWorkspacePicker({
+    usePanelInfo: (selector) => selector({ activePanelId }),
+    renderFactorySlot,
+    open: true,
+    anchorRef: { current: null },
+    selectedId: 'w-a',
+    onPick: (id) => picked.push(id),
+    onClose: () => {},
+  })
+
+  const nativePicked = []
+  makePicker('writing-workbench', nativePicked)
+  const inPanel = calls.filter(call => call.name === 'workspace.picker').pop()
+  assert.ok(inPanel, '菜单仍然用原生 workspace.picker factory')
+  inPanel.options.onPick('w-b')
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-b' }], '在选的目录里开写作会话')
+  assert.deepEqual(nativePicked, [], '不能走原生 openWorkspace 被切出工作台')
+  const nativeClose = calls.length
+
+  const elsewherePicked = []
+  makePicker(null, elsewherePicked)
+  const elsewhere = calls.slice(nativeClose).filter(call => call.name === 'workspace.picker').pop()
+  elsewhere.options.onPick('w-c')
+  assert.deepEqual(elsewherePicked, ['w-c'], '不在写作面板里时，菜单行为跟原生一样')
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+})
+
+test('整页：一个工作区都还没有时，点「＋ 新建」先弹原生目录选择菜单', async () => {
+  const { moduleExports } = await loadClient()
+  const created = []
+  const { ctx, bySlot } = makeCtx({
+    uiWorkspace: { startSession() {}, openSession() {} },
+    sessions: {
+      retain: () => ({ sessionId: 'x', ready: Promise.resolve('binding'), release() {} }),
+      create: async (options) => {
+        created.push(options)
+        return 's-new'
+      },
+    },
+  })
+  moduleExports.apply(ctx)
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+
+  const factoryCalls = []
+  renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    renderFactorySlot: (name, options) => {
+      factoryCalls.push({ name, options })
+      return null
+    },
+    sessionList: sessionList([]).list.getSnapshot(),
+    workspaceSnapshot: { phase: 'ready', items: [] },
+  }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const button = findNode(tree, node => node.props && node.props['data-ws-new'] !== undefined)
+      if (button) button.props.onClick()
+    },
+  })
+  assert.deepEqual(created, [], '不先建到默认目录里')
+  const opened = factoryCalls.filter(call => call.name === 'workspace.picker' && call.options.open === true)
+  assert.equal(opened.length, 1, '先让用户选目录')
+  opened[0].options.onPick('w-new')
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-new' }])
+  window.localStorage.removeItem('ecnu-writing-workbench:selected')
+})
+
+test('左列：归档按钮出现时时间让出位置，不叠在时间上', async () => {
+  const { moduleExports } = await loadClient()
+  const t = (key) => ({
+    wsArchive: '归档',
+    wsArchiveHint: '收起来',
+    wsGroupNew: '新建',
+    wsBlank: '空白',
+    wsExpandMore: '展开其余 {n} 个会话',
+  }[key] || key)
+  const group = {
+    id: 'w-a',
+    title: '党委宣传部',
+    current: true,
+    members: [
+      { id: 's-1', displayTitle: '写一篇课程改革经验材料', when: '18天前' },
+      { id: 's-2', displayTitle: '新会话', when: '', blank: true },
+    ],
+  }
+  const tree = moduleExports.__ui.SessionsGroup({ group, selectedId: '', hasArchive: true, t, onOpen() {}, onArchive() {}, onNewHere() {} })
+  const times = findAll(tree, node => node.props && node.props['data-ws-rowwhen'] !== undefined)
+  assert.equal(times.length, 2, '时间 / 空白标记都带让位标记：hover 时整块收起来')
+  const styles = moduleExports.__ui.__styles
+  assert.ok(styles.includes('[data-ws-row]:hover [data-ws-rowwhen]'), 'hover 时藏时间')
+  assert.ok(styles.includes('[data-ws-row]:focus-within [data-ws-rowwhen]'), '键盘聚焦时也藏时间')
+  assert.ok(styles.includes('display: none;'), '不是盖在时间上，而是让出位置')
+})
+
+test('注册：首屏工作区菜单以更高优先级接管原生占位者', async () => {
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlotAll } = makeCtx()
+  moduleExports.apply(ctx)
+  const entry = bySlotAll.find(item => item.slotName === 'conversation.hero.workspace')
+  assert.ok(entry, '应注册首屏工作区菜单')
+  assert.equal(entry.registered.spec.name, 'conversation.hero.workspace')
+  assert.equal(entry.registered.spec.priority, -1, 'priority 越小越先渲染，-1 才能盖过原生的 0')
+  assert.equal(typeof entry.registered.component, 'function')
 })

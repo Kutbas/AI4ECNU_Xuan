@@ -286,6 +286,11 @@ export function buildWorkbenchState(input) {
       id: entry.task_id,
       title: String(entry.user_request ?? '').slice(0, 40),
       status: entry.status,
+      // 左列与「在写的文章」要显示的是「提纲待确认」这种人话，不是一个 OUTLINE_PENDING。
+      // 口径只有这一处：客户端不再自己维护状态名映射。
+      status_label: STATUS_LABELS[entry.status] ?? entry.status,
+      step: stepOfStatus(entry.status),
+      step_name: stepNameOf(stepOfStatus(entry.status)),
       updated_at: entry.updated_at ?? null,
       session_id: typeof entry.session_id === 'string' && entry.session_id ? entry.session_id : null,
     }))
