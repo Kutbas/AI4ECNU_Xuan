@@ -77,9 +77,9 @@ node tests/client.test.mjs        # 只改界面时
 
 ## 6. 版本与发布
 
-- 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.1.0**；
-- **0.1.x 是开发期编号**：行为有变化就 `0.1.0 → 0.1.1`，攒到可对外分发的里程碑再谈 `0.2.0`；
-- 打 tag（`v0.1.1`）只在有实际分发物时做；
+- 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.10.0**；
+- 发布编号接在上一轮试装包 `0.9.0` 之后：当前为 `0.10.0`（不跳 `1.0`）；行为变化升 `0.10.x`，下一次里程碑再升 `0.11.0`；
+- 打 tag（`v0.10.0`）只在有实际分发物时做；
 - 分发前的检查清单在 [docs/分发与安装.md](docs/分发与安装.md) §八：`corpusRoot` 必须为空、包里不能有 `catalog/` `corpus/`、默认方法库不能引用素材编号。
 
 ## 7. 提 PR 之前自查

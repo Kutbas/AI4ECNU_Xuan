@@ -8,7 +8,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 当前版本 | **0.1.0**（开发版，见[版本与发布](#版本与发布)） |
+| 当前版本 | **0.10.0**（对外发布版，见[版本与发布](#版本与发布)） |
 | 形态 | DSH 插件：Host 工具 + Client 界面 + Agent 预设，零运行时依赖、零网络请求 |
 | 运行环境 | EduWork / DSH 0.2.x、Node 24.x、Windows（其他平台未验证） |
 | 测试 | `node tests/run-all.mjs` → 187 项 |
@@ -237,10 +237,10 @@ node tests/run-all.mjs        # 不需要 npm install
 
 ## 版本与发布
 
-- 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.1.0**；
-- **0.1.x 是开发期编号**：行为有变化就升位（`0.1.0 → 0.1.1`），攒到一次可对外分发的里程碑再谈 `0.2.0`；
-- 分支：`main` 是开发主线，远端当前为 `dev/writing-assistant`（试水）；`v0.1.0` 是这一次入库的标签；
-- 仓库从这里重新起算：此前流通过的 `0.1.0`–`0.8.0` 试装包是仓库外的打包产物（`dist/`，不入库），编号不再沿用；
+- 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.10.0**；
+- 发布编号接在上一轮试装包 `0.9.0` 之后：这一版是 `0.10.0`，不跳 `1.0`；日常行为变化升 `0.10.x`，下一次里程碑再升 `0.11.0`；
+- 分支：插件代码在 `main`；`v0.10.0` 是本次发布的标签，GitHub Release 附 `ecnu-dsh-writing-assistant-0.10.0.tgz` 与 `ecnu-writing-0.10.0.zip`；
+- 仓库里出现过的 `0.1.0` 是开发期重置编号；历史试装包 `0.1.0`–`0.9.0` 在仓库外（`dist/`）留档；
 - 发布前照 [docs/分发与安装.md](docs/分发与安装.md) §八 的检查清单过一遍：`corpusRoot` 必须为空、包里不能出现 `catalog/` `corpus/`、默认方法库不能引用素材编号；
 - 更新已装插件必须**先移除再安装**（`remove_bundle` → `install_bundle` → 重启），同名包重复安装会返回 `already-installed`。
 
