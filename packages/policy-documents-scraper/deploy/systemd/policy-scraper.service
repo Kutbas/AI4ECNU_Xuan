@@ -1,0 +1,24 @@
+[Unit]
+Description=教育部政策文件爬虫：增量抓取一轮（由 policy-scraper.timer 每 6 小时触发）
+# 数据在移动硬盘上。盘没挂载时整轮跳过：爬虫发现数据目录不存在会新建一份并从零重爬，
+# 那样会写进根盘
+RequiresMountsFor=/mnt/toshiba2t
+# 6 小时内最多起 3 次：定时触发 1 次，失败后再重试 2 次
+StartLimitIntervalSec=6h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/AI4ECNU_Xuan/packages/policy-documents-scraper
+ExecCondition=/usr/bin/mountpoint -q /mnt/toshiba2t
+ExecCondition=/usr/bin/test -f /mnt/toshiba2t/AI4ECNU_Xuan/policy-documents-scraper/state.db
+# 不带 --full 即增量模式：连续 3 个列表页都没有新文档就结束
+ExecStart=%h/.local/bin/uv run --locked scraper run --max-disk-gb 0 --data-dir /mnt/toshiba2t/AI4ECNU_Xuan/policy-documents-scraper
+# 直连 moe.gov.cn，不走代理
+UnsetEnvironment=http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
+# 开机补跑时网络可能还没好，隔 30 分钟再试
+Restart=on-failure
+RestartSec=30min
+TimeoutStartSec=2h
+NoNewPrivileges=yes
+PrivateTmp=yes

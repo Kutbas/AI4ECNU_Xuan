@@ -1,0 +1,10 @@
+[Unit]
+Description=教育部政策文件爬虫：每 6 小时增量抓取一轮（0 / 6 / 12 / 18 点）
+
+[Timer]
+OnCalendar=*-*-* 00/6:00:00 Asia/Shanghai
+# 关机期间错过的那一轮，开机后补跑
+Persistent=true
+
+[Install]
+WantedBy=timers.target

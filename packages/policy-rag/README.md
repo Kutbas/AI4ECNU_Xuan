@@ -49,6 +49,8 @@ uv run policy-rag-ingest status                      # 入库进度和服务端�
 uv run policy-rag-ingest run                         # 其余全部入库；可随时中断，重跑即接着入
 ```
 
+- 爬虫定时抓到的新文档**不会自动入库**。要收进去就再跑一次 `policy-rag-ingest run`：
+  它只提交状态库里还没提交过的文档。
 - 网页界面：`http://127.0.0.1:9621/webui`（管理端，账号在 `.env` 的 `AUTH_ACCOUNTS` 里），
   `/workspace` 是只有问答的界面，`/docs` 是接口文档。
 - 程序调用带请求头 `X-API-Key: <LIGHTRAG_API_KEY>`。

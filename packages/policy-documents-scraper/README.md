@@ -158,6 +158,27 @@ sudo systemctl enable --now moe-scraper.timer
 
 > 提示：`uv` 路径可用 `which uv` 确认；首次部署先手动跑一次 `uv sync` 建好环境。
 
+### 方式四：用户级 systemd（免 root）
+
+[`deploy/systemd/`](deploy/systemd/) 里是一对用户级单元：`policy-scraper.timer` 每 6 小时触发
+`policy-scraper.service` 跑一轮增量（不带 `--full`，连续 3 个列表页没有新文档即停）。
+路径按 `%h`（home）写，数据目录写在单元文件里，换机器时改 `ExecCondition` 和 `ExecStart` 两行。
+
+```bash
+cd packages/policy-documents-scraper
+mkdir -p ~/.config/systemd/user
+ln -s "$PWD"/deploy/systemd/policy-scraper.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now policy-scraper.timer
+```
+
+- 数据盘没挂载时整轮跳过（`ExecCondition`）。这一条不能省：数据目录不存在时爬虫会新建一份，
+  等于从零重爬到系统盘上。
+- 失败后 30 分钟自动重试（开机补跑时网络可能还没好），6 小时内最多 3 次。
+- 定时器要活过重启，需要 `loginctl enable-linger` 已对当前用户开启。
+- 查看每轮结果：`journalctl --user -u policy-scraper.service`；下次触发时间：`systemctl --user list-timers`。
+- 状态库没有跨进程锁，定时任务运行期间不要再手动起一轮。
+
 ## 数据迁移（本地全量 → 服务器）
 
 如果已在本地完成全量抓取，可以把 `state.db`（状态库）与 `files/`（归档文件）直接搬到服务器，
