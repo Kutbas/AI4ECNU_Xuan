@@ -11,7 +11,7 @@
 | 当前版本 | **0.1.0**（开发版，见[版本与发布](#版本与发布)） |
 | 形态 | DSH 插件：Host 工具 + Client 界面 + Agent 预设，零运行时依赖、零网络请求 |
 | 运行环境 | EduWork / DSH 0.2.x、Node 24.x、Windows（其他平台未验证） |
-| 测试 | `node tests/run-all.mjs` → 180 项 |
+| 测试 | `node tests/run-all.mjs` → 187 项 |
 | 素材 | **仓库不带任何素材**，材料由使用者自己导入（见[素材库](#素材库插件不预置仓库不收录)） |
 
 ## 它解决什么问题
@@ -101,7 +101,7 @@
 │   ├── lib/client.js             # Client：卡片、侧栏、进入页、工作台、右侧栏面板
 │   ├── lib/core/                 # text/paths/bootstrap/corpus/search/methods/audit/tasks/import/workbench/api
 │   └── lib/assets/methods.default.json   # 内置方法库（只有方法论，不含素材）
-├── tests/                        # 180 项用例（进程内运行，避开沙箱子进程限制）
+├── tests/                        # 187 项用例（进程内运行，避开沙箱子进程限制）
 ├── tools/                        # 本地预览渲染、原型服务
 ├── docs/                         # 架构导读、技术方案、兼容性实测、用户手册、分发与安装、改造清单
 ├── eval/                         # 评测结果与已知问题清单
@@ -196,7 +196,7 @@ node tools/preview-workbench.mjs     # 输出 docs/screenshots/workbench.html
 
 | 环境 | 结果 | 说明 |
 | --- | --- | --- |
-| 有素材库 + 已备开发依赖 | `pass 180` | 完整回归 |
+| 有素材库 + 已备开发依赖 | `pass 187` | 完整回归 |
 | 有素材库、没装 dsh-tools | `pass 169 / skip 11` | `tests/host-contract.test.mjs` 的 11 项契约用例整体 skip |
 | 刚克隆，什么都没有 | `pass 118 / skip 62 / fail 0` | 56 项缺语料 + 11 项缺 dsh-tools（其中 5 项两项都缺，按缺语料计） |
 
