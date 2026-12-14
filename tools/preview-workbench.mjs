@@ -401,6 +401,31 @@ const homeHtml = () => renderToStaticMarkup(React.createElement(components['main
   renderFactorySlot: () => null,
 }))
 
+// 空白默认进入页（README 头图）：没有任何写作会话、没有任何快照。
+// 渲染时临时清掉全局快照，让右侧栏也显示「还没有快照」的默认空态。
+const blankSessionList = { ids: [], byId: {} }
+const blankWorkspaceSnapshot = { phase: 'ready', items: [], archivedSessionIds: [] }
+const blankHtml = () => {
+  const saved = snapshotStore.get(SNAPSHOT_KEY)
+  snapshotStore.delete(SNAPSHOT_KEY)
+  try {
+    return renderToStaticMarkup(React.createElement(components['main'], {
+      sessionList: blankSessionList,
+      workspaceSnapshot: blankWorkspaceSnapshot,
+      renderFactorySlot: () => null,
+    }))
+  } finally {
+    if (saved !== undefined) snapshotStore.set(SNAPSHOT_KEY, saved)
+  }
+}
+const blankPanel = `
+  <section class="panel light blank-shot">
+    <div class="caption">空白默认进入页（没有任何写作会话；README 头图）</div>
+    <div class="shell ws-shell">
+      <div class="main-col">${blankHtml()}</div>
+    </div>
+  </section>`
+
 // 素材引用上拉框：静态渲染需要固定一个「已打开」的锚点，所以借用 __ui 里的纯展示组件
 const sheetHtml = (sourceId, paragraphId) => renderToStaticMarkup(React.createElement(api.__ui.CiteSheet, {
   open: { sourceId, paragraphId },
@@ -522,6 +547,8 @@ ${api.__ui.__styles}
   /* 整页工作区按真实宽度（1280）排，再整体缩到预览页宽里，避免截图被切成两半 */
   .ws-shell { display: block; max-width: none; margin: 0; background: #fff; }
   .panel.dark .ws-shell { background: #1b1c21; }
+  .blank-shot .main-col,
+  .blank-shot .main-col > [data-writing-workspace] { min-height: 640px !important; }
   .ws-shell [data-ws-column='sessions'] { width: 244px; }
   .ws-shell [data-ws-column='review'] { width: 280px; }
   .ws-shell .main-col { width: 100%; }
@@ -540,7 +567,8 @@ ${api.__ui.__styles}
 <body>
   <h1>写作工作台 · 客户端卡片（本地渲染预览）</h1>
   <p class="note">用 packages/writing-assistant/lib/client.js 的真实组件渲染，喂入 writing_workbench 的快照数据；外壳样式为本地模拟，非 DSH 会话原样。</p>
-  <div class="panels">${homePanels}
+  <div class="panels">${blankPanel}
+${homePanels}
 ${panels}
 ${dockPanel}
 ${sheetPanels}
