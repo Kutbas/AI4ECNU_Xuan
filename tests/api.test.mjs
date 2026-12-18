@@ -202,6 +202,39 @@ test('路由：个性化指令能读能存，且与提示词是同一份文件',
   }
 })
 
+test('路由：右栏素材链接可只读查看本地素材正文', async () => {
+  const root = await tempCorpus()
+  try {
+    const { ctx, routes } = hostContext()
+    apply(ctx, { corpusRoot: root })
+    const importHandler = routes.get(`${API_PREFIX}/materials/text`)
+    const imported = await call(importHandler, fakeRequest({
+      method: 'POST',
+      url: `${API_PREFIX}/materials/text`,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: '调研座谈纪要', text: '4 月 2 日，宣传部召开调研座谈会。' }),
+    }))
+    assert.equal(imported.record.status, 200, imported.record.body)
+    const sourceId = imported.json().report.source_id
+
+    const handler = routes.get(`${API_PREFIX}/materials/document`)
+    assert.ok(handler, '要注册 /materials/document 路由')
+    const ok = await call(handler, fakeRequest({ url: `${API_PREFIX}/materials/document?source_id=${sourceId}` }))
+    assert.equal(ok.record.status, 200, ok.record.body)
+    assert.equal(ok.record.headers['content-type'], 'text/plain; charset=utf-8')
+    assert.ok(ok.record.body.includes('调研座谈会'), '返回本地素材正文')
+
+    const bad = await call(handler, fakeRequest({ url: `${API_PREFIX}/materials/document?source_id=../../etc` }))
+    assert.equal(bad.record.status, 400, '非法 source_id 拒绝')
+    const missing = await call(handler, fakeRequest({ url: `${API_PREFIX}/materials/document?source_id=S999` }))
+    assert.equal(missing.record.status, 404, '不存在的素材返回 404')
+    const wrong = await call(handler, fakeRequest({ method: 'POST', url: `${API_PREFIX}/materials/document?source_id=${sourceId}` }))
+    assert.equal(wrong.record.status, 405, '只读路由不接受写请求')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('路由：粘贴一段正文就进素材库，随后的快照里能查到它', async () => {
   const root = await tempCorpus()
   try {

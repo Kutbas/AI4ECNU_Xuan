@@ -352,7 +352,7 @@ test('侧栏图标：按侧栏给的尺寸渲染 svg', async () => {
   assert.ok(idle.props.style.opacity < icon.props.style.opacity)
 })
 
-test('首页：挂载不自动跳会话，点「新建写作会话」才以 ecnu-writing 开会话', async () => {
+test('首页：没有原生对话可嵌时，仍展示新首屏并由「新建写作会话」兜底', async () => {
   const { moduleExports } = await loadClient()
   const started = []
   const panels = []
@@ -372,19 +372,27 @@ test('首页：挂载不自动跳会话，点「新建写作会话」才以 ecnu
 
   const page = bySlot.get('main').component({})
   const text = collectText(page).join(' ')
-  assert.ok(text.includes('homeTitle'), '欢迎页要摆出「今天你需要写作什么材料？」：' + text)
-  assert.ok(text.includes('homeSub'), '要有一句副标题说清素材与提纲门禁')
-  // 五步收成轻量一行（不再铺成五个卡片）。
-  assert.ok(text.includes('welcomeHint'), '要把五步收成一行说明：' + text)
+  assert.ok(text.includes('homeTitle'), '首页标题照新稿：' + text)
+  assert.ok(text.includes('homeSub'), '要有一句副标题：' + text)
+  assert.ok(text.includes('homeGenres'), '要摆四枚体裁标签：' + text)
+  // 旧五步说明与旧按钮都撤掉。
+  assert.equal(text.includes('welcomeHint'), false, '不再铺五步说明')
+  assert.equal(text.includes('homeResume'), false, '不再有「继续上次这篇」按钮')
+  assert.equal(text.includes('homeRevalidate'), false, '不再有「重新校验资源」按钮')
   assert.equal(
     findNode(page, node => node.props && node.props['data-home-step'] !== undefined),
     null,
     '不再画五步卡片列表',
   )
-  assert.equal(started.length, 0, '挂载时不应自己开会话：进哪一篇由人决定')
+  assert.ok(findNode(page, node => node.props && node.props['data-writing-home-tags'] !== undefined), '体裁标签')
+  const hero = findNode(page, node => node.props && node.props['data-writing-home-hero'] !== undefined)
+  assert.ok(hero, '标题区用插件自己的首页标题')
+  assert.ok(findNode(hero, node => node.type === 'h1'), '标题还是 h1')
+  assert.ok(findNode(hero, node => node.type === 'svg'), '笔标还是 svg')
+  assert.equal(started.length, 0, '挂载时不应自己开会话')
 
   const newButton = findNode(page, node => node.type === 'button' && collectText(node).join(' ').includes('homeNew'))
-  assert.ok(newButton, '应有「新建写作会话」按钮')
+  assert.ok(newButton, '兜底保留「新建写作会话」按钮')
   newButton.props.onClick()
 
   assert.equal(started.length, 1, '点按钮才应开始会话')
@@ -413,102 +421,172 @@ function sessionList(rows) {
   return { list: { getSnapshot: () => ({ ids, byId }) } }
 }
 
-test('首页：点「继续上次这篇」回到最近写的那篇，而不是每次都新建', async () => {
+test('首页：有空白写作会话时自动选中它，不制造空会话', async () => {
   const { moduleExports } = await loadClient()
-  const opened = []
-  const started = []
+  const created = []
+  const rows = [
+    { sessionId: 's-old', updatedAt: 100 },
+    { sessionId: 's-recent', updatedAt: 900 },
+    { sessionId: 's-blank', blank: true, updatedAt: 950 },
+    { sessionId: 's-other', preset: 'standard' },
+  ]
   const { ctx, bySlot } = makeCtx({
-    uiWorkspace: {
-      startSession() {
-        started.push(1)
-      },
-      openSession(sessionId) {
-        opened.push(sessionId)
-      },
-    },
-    sessions: sessionList([
-      { sessionId: 's-old', updatedAt: 100 },
-      { sessionId: 's-recent', updatedAt: 900 },
-      { sessionId: 's-blank', blank: true, updatedAt: 950 },
-      { sessionId: 's-other', preset: 'standard' },
-    ]),
-  })
-  moduleExports.apply(ctx)
-
-  const page = bySlot.get('main').component({})
-  assert.deepEqual(opened, [], '首页挂载时不应自己跳走')
-  const resume = findNode(page, node => node.type === 'button' && collectText(node).join(' ').includes('homeResume'))
-  assert.ok(resume, '应有「继续上次这篇」按钮')
-  resume.props.onClick()
-  assert.deepEqual(opened, ['s-recent'], '应回到最近更新的那篇（空白会话不算「写过的那篇」）')
-  assert.deepEqual(started, [], '有可回去的会话时不应新建')
-})
-
-test('首页：只有空白写作会话时复用它，不制造一堆空会话', async () => {
-  const { moduleExports } = await loadClient()
-  const opened = []
-  const started = []
-  const { ctx, bySlot } = makeCtx({
-    uiWorkspace: {
-      startSession() {
-        started.push(1)
-      },
-      openSession(sessionId) {
-        opened.push(sessionId)
-      },
-    },
-    sessions: sessionList([
-      { sessionId: 's-blank', blank: true },
-      { sessionId: 's-other', preset: 'standard' },
-    ]),
-  })
-  moduleExports.apply(ctx)
-
-  const page = bySlot.get('main').component({})
-  const resume = findNode(page, node => node.type === 'button' && collectText(node).join(' ').includes('homeResume'))
-  resume.props.onClick()
-  assert.deepEqual(opened, ['s-blank'])
-  assert.deepEqual(started, [])
-})
-
-test('首页：已经在这篇写作会话里时，「继续」不跳走', async () => {
-  const { moduleExports } = await loadClient()
-  const opened = []
-  const started = []
-  const { ctx, bySlot } = makeCtx({
-    uiWorkspace: {
-      startSession() {
-        started.push(1)
-      },
-      openSession(sessionId) {
-        opened.push(sessionId)
-      },
-    },
     sessions: {
-      list: {
-        getSnapshot: () => ({
-          ids: ['s-current', 's-recent'],
-          byId: {
-            's-current': {
-              sessionId: 's-current',
-              blank: false,
-              updatedAt: 200,
-              retainedBy: { mainView: 1 },
-              projectionValues: { agentPreset: 'ecnu-writing' },
-            },
-            's-recent': { sessionId: 's-recent', blank: false, updatedAt: 900, projectionValues: { agentPreset: 'ecnu-writing' } },
-          },
-        }),
+      list: sessionList(rows).list,
+      create: async (options) => {
+        created.push(options)
+        return 's-new'
       },
+      retain: (id) => ({ sessionId: id, ready: Promise.resolve('binding'), release() {} }),
     },
   })
   moduleExports.apply(ctx)
 
-  const page = bySlot.get('main').component({})
-  const resume = findNode(page, node => node.type === 'button' && collectText(node).join(' ').includes('homeResume'))
-  resume.props.onClick()
-  assert.deepEqual(opened, [], '当前就是写作会话，不应跳走')
-  assert.deepEqual(started, [])
+  const page = renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    sessionList: sessionList(rows).list.getSnapshot(),
+    workspaceSnapshot: {
+      phase: 'ready',
+      items: [{ workspaceId: 'w-1', title: '党委宣传部', sessionIds: ['s-blank', 's-recent'] }],
+    },
+  })
+
+  assert.equal(page.props['data-ws-selected'], 's-blank', '一进来就选中空白写作会话')
+  assert.equal(created.length, 0, '已有空会话时不再新建')
+})
+
+test('首页：没有空白写作会话时，回到最近写的那一篇', async () => {
+  const { moduleExports } = await loadClient()
+  const created = []
+  const rows = [
+    { sessionId: 's-old', updatedAt: 100 },
+    { sessionId: 's-recent', updatedAt: 900 },
+  ]
+  const { ctx, bySlot } = makeCtx({
+    sessions: {
+      list: sessionList(rows).list,
+      create: async (options) => {
+        created.push(options)
+        return 's-new'
+      },
+      retain: (id) => ({ sessionId: id, ready: Promise.resolve('binding'), release() {} }),
+    },
+  })
+  moduleExports.apply(ctx)
+
+  const page = renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    sessionList: sessionList(rows).list.getSnapshot(),
+    workspaceSnapshot: {
+      phase: 'ready',
+      items: [{ workspaceId: 'w-1', title: '党委宣传部', sessionIds: ['s-old', 's-recent'] }],
+    },
+  })
+
+  assert.equal(page.props['data-ws-selected'], 's-recent', '没有空白会话就回到最近写的文章')
+  assert.equal(created.length, 0, '有文章可回时不新建空白')
+})
+
+test('首页：一个写作会话都没有时，自动开一篇空白并挂到当前工作区', async () => {
+  const { moduleExports } = await loadClient()
+  const created = []
+  const { ctx, bySlot } = makeCtx({
+    sessions: {
+      list: sessionList([]).list,
+      create: (options) => {
+        created.push(options)
+        return 's-new'
+      },
+      retain: (id) => ({ sessionId: id, ready: Promise.resolve('binding'), release() {} }),
+    },
+  })
+  moduleExports.apply(ctx)
+
+  const page = renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    sessionList: sessionList([]).list.getSnapshot(),
+    workspaceSnapshot: {
+      phase: 'ready',
+      items: [{ workspaceId: 'w-1', title: '党委宣传部', sessionIds: [] }],
+    },
+  })
+
+  assert.equal(created.length, 1, '空列表且有工作区时自动开篇')
+  assert.equal(created[0].agentPreset, 'ecnu-writing', '自动开篇用写作 preset')
+  assert.equal(created[0].workspaceId, 'w-1', '挂到当前工作区，不落到 profile 目录')
+  assert.ok(
+    findNode(page, node => node.props && node.props['data-writing-welcome'] !== undefined),
+    '会话还没建好时仍展示新首页（标题/体裁）',
+  )
+})
+
+test('首页：没有写作会话时，自动开在最近有会话的工作区，而不是列表第一个', async () => {
+  const { moduleExports } = await loadClient()
+  const created = []
+  const all = sessionList([
+    { sessionId: 's-standard-old', preset: 'standard', updatedAt: 100 },
+    { sessionId: 's-standard-new', preset: 'standard', updatedAt: 900 },
+  ])
+  const { ctx, bySlot } = makeCtx({
+    sessions: {
+      list: all.list,
+      create: (options) => {
+        created.push(options)
+        return 's-new'
+      },
+      retain: (id) => ({ sessionId: id, ready: Promise.resolve('binding'), release() {} }),
+    },
+  })
+  moduleExports.apply(ctx)
+
+  renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    // 写作会话为空，但宿主会话里有别的 preset 的会话可参照。
+    sessionList: sessionList([]).list.getSnapshot(),
+    workspaceSnapshot: {
+      phase: 'ready',
+      items: [
+        { workspaceId: 'w-old', title: '旧目录', sessionIds: ['s-standard-old'] },
+        { workspaceId: 'w-new', title: '新目录', sessionIds: ['s-standard-new'] },
+      ],
+    },
+  })
+
+  assert.equal(created.length, 1, '空写作会话时自动开篇')
+  assert.equal(created[0].workspaceId, 'w-new', '照宿主最近的会话选工作区，不硬取列表第一个')
+})
+
+test('首页：还没有工作区时不自动新建，避免落进 profile 目录', async () => {
+  const { moduleExports } = await loadClient()
+  const created = []
+  const { ctx, bySlot } = makeCtx({
+    sessions: {
+      list: sessionList([]).list,
+      create: (options) => {
+        created.push(options)
+        return 's-new'
+      },
+      retain: (id) => ({ sessionId: id, ready: Promise.resolve('binding'), release() {} }),
+    },
+  })
+  moduleExports.apply(ctx)
+
+  const page = renderWithState(bySlot.get('main').component, {
+    SessionProvider: (props) => props.children,
+    renderSlot: () => null,
+    sessionList: sessionList([]).list.getSnapshot(),
+    workspaceSnapshot: { phase: 'ready', items: [] },
+  })
+
+  assert.equal(created.length, 0, '一个工作区都认不出时不自动建会话')
+  assert.ok(
+    findNode(page, node => node.props && node.props['data-writing-welcome'] !== undefined),
+    '留在首页，等人先选目录',
+  )
 })
 
 test('首页：缺少 uiWorkspace 服务时给出可重试的提示，而不是白屏', async () => {
@@ -605,11 +683,10 @@ test('会话内工作台：空库时给出引导，而不是只显示 0 篇', as
   assert.equal(onboard, null, '收起时不渲染引导块')
 })
 
-test('工作台卡片：空库时渲染三条导入路径与库位置', async () => {
+test('右栏知识库：空库时渲染三条导入路径与库位置；摘要卡不再重复', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx()
   moduleExports.apply(ctx)
-  const card = bySlot.get('tool.call.toolview').component
 
   const emptyState = {
     kind: 'writing-workbench',
@@ -632,62 +709,107 @@ test('工作台卡片：空库时渲染三条导入路径与库位置', async ()
     disclaimer: [],
   }
 
-  const view = card({ block: blockWithPayload(emptyState), t: (key) => key })
-  const text = collectText(view).join(' ')
-  assert.ok(text.includes('onboardingTitle'), '应显示空库引导标题')
+  snapshot(emptyState, Date.now(), 's-empty-kb')
+  const panel = bySlot.get('sidebar.right.pane.tab').component
+  const kb = panel({ sessionId: 's-empty-kb', t: (key) => key, initialPane: 'kb' })
+  const text = collectText(kb).join(' ')
+  assert.ok(text.includes('onboardingTitle'), '知识库页应显示空库引导标题')
   assert.ok(text.includes('onboardingChat'), '应给出对话框导入方式')
   assert.ok(text.includes('onboardingPaste'), '应给出粘贴方式')
   assert.ok(text.includes('onboardingInbox'), '应给出导入箱方式')
   assert.ok(text.includes('inbox'), '应显示导入箱路径')
+
+  const card = bySlot.get('tool.call.toolview').component
+  const cardText = collectText(card({ block: blockWithPayload(emptyState), t: (key) => key })).join(' ')
+  assert.ok(!cardText.includes('onboardingTitle'), '摘要卡不再重复空库引导（归右栏知识库）')
 })
 
-test('工作台卡片：渲染素材/方法/审稿与下一步', async () => {
+test('工作台摘要卡：只留状态、五步进度与入口按钮，不再重复素材/审稿清单', async () => {
+  const calls = []
+  const events = []
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlot } = makeCtx({
+    sidebarRight: {
+      openTabIn(sessionId, kind, options) {
+        calls.push({ sessionId, kind, options })
+      },
+      tabsIn: () => [{ id: 'tab-1', kind: 'writingVerification' }],
+    },
+  })
+  moduleExports.apply(ctx)
+  window.dispatchEvent = (event) => { if (event && event.type === 'ecnu-writing-workbench:focus-dock') events.push(event) }
+  const component = bySlot.get('tool.call.toolview').component
+
+  const overview = JSON.parse(JSON.stringify(SAMPLE_STATE))
+  overview.task = null
+  const tree = component({ block: blockWithPayload(overview), t: (key) => key, sessionId: 's-card' })
+  const text = collectText(tree).join(' ')
+  assert.ok(text.includes('noTask'), '无任务时仍提示还没有任务')
+  assert.equal(findAll(tree, node => node.props && node.props['data-tab']).length, 0, '摘要卡不再有素材/方法/审稿页签')
+  assert.ok(!text.includes('示例材料一'), '不再重复列素材清单')
+  assert.ok(text.includes('处理阻断问题后重新保存草稿'), '保留一行下一步建议')
+  assert.ok(text.includes('S002: 转换需人工复核'), '保留素材库告警')
+  assert.ok(text.includes('summaryOpenKb') && text.includes('summaryOpenAudit') && text.includes('summaryOpenDock'), '提供三个入口按钮')
+
+  const kbBtn = findNode(tree, node => node.type === 'button' && node.props && node.props['data-card-action'] === 'kb')
+  assert.ok(kbBtn, '应有「素材与知识库」入口')
+  kbBtn.props.onClick()
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].options.params.entry, 'kb', '知识库入口带上 entry=kb')
+
+  const auditBtn = findNode(tree, node => node.type === 'button' && node.props && node.props['data-card-action'] === 'audit')
+  assert.ok(auditBtn, '应有「审查报告」入口')
+  auditBtn.props.onClick()
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].options.params.entry, 'audit', '审查报告入口带上 entry=audit')
+
+  const dockBtn = findNode(tree, node => node.type === 'button' && node.props && node.props['data-card-action'] === 'dock')
+  assert.ok(dockBtn, '应有「方法与写作产物」入口')
+  dockBtn.props.onClick()
+  assert.equal(events.length, 1)
+  assert.equal(events[0].type, 'ecnu-writing-workbench:focus-dock', '写作产物入口通知 dock 聚焦')
+  assert.equal(events[0].detail.sessionId, 's-card')
+
+  // 五步进度条：第 5 步打开右侧栏审查报告
+  const steps = findAll(tree, node => node.props && node.props['data-step'] !== undefined)
+  assert.equal(steps.length, 5)
+  steps[4].props.onClick()
+  assert.equal(calls.length, 3)
+  assert.equal(calls[2].options.params.entry, 'audit')
+})
+
+test('工作台摘要卡：有任务时展示状态/任务号/步骤，入口指向 dock 的写作产物', async () => {
+  const events = []
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx()
   moduleExports.apply(ctx)
+  window.dispatchEvent = (event) => { if (event && event.type === 'ecnu-writing-workbench:focus-dock') events.push(event) }
   const component = bySlot.get('tool.call.toolview').component
 
-  // 没有任务时默认展示素材页（总览视角）
-  const overview = JSON.parse(JSON.stringify(SAMPLE_STATE))
-  overview.task = null
-  const tree = component({ block: blockWithPayload(overview), t: (key) => key })
-  const text = collectText(tree).join(' ')
-  assert.ok(text.includes('示例材料一'), '应展示素材标题')
-  assert.ok(text.includes('S001'))
-  assert.ok(text.includes('工作模式总结'), '应展示分类')
-  assert.ok(text.includes('noTask'), '无任务时应提示还没有任务')
-  assert.ok(text.includes('处理阻断问题后重新保存草稿'), '应展示下一步建议')
-  assert.ok(text.includes('方法适合度不等于事实可靠性'), '应展示使用边界')
-  assert.ok(text.includes('S002: 转换需人工复核'), '应展示素材库告警')
-  assert.ok(text.includes('materials 2'), '页签应带数量')
-  assert.ok(text.includes('methods 1'))
-
-  // 有任务时顶部展示状态与任务号；草稿页会带审稿结论提示
   const withTask = JSON.parse(JSON.stringify(SAMPLE_STATE))
   withTask.task.audit.summary.blocking_issues = 0
   withTask.task.audit.issues = []
-  const taskText = collectText(component({ block: blockWithPayload(withTask), t: (key) => key })).join(' ')
-  assert.ok(taskText.includes('征求意见'), '应展示任务状态（中文，不露枚举）')
-  assert.ok(!taskText.includes('REVIEW_REQUIRED'), '卡片上不应出现状态机枚举')
-  assert.ok(taskText.includes('T20261102120000-ABCD'))
-  assert.ok(taskText.includes('正文草稿'), '有草稿时应默认展示草稿页')
-  assert.ok(taskText.includes('无机器可判定的待核实项'), '草稿页应提示审稿结论')
-})
+  const tree = component({ block: blockWithPayload(withTask), t: (key) => key, sessionId: 's-card-task' })
+  const text = collectText(tree).join(' ')
+  assert.ok(text.includes('征求意见'), '应展示任务状态（中文，不露枚举）')
+  assert.ok(!text.includes('REVIEW_REQUIRED'), '卡片上不应出现状态机枚举')
+  assert.ok(text.includes('T20261102120000-ABCD'))
+  assert.ok(!text.includes('正文草稿'), '摘要卡不再铺草稿正文')
+  assert.ok(!text.includes('引用段落中查不到'), '摘要卡不再铺审稿清单')
+  const bar = findNode(tree, node => node.props && node.props['data-step-bar'] !== undefined)
+  assert.ok(bar, '摘要卡保留五步进度条')
 
-test('工作台卡片：默认页签跟随任务状态（有草稿看草稿，有阻断看审稿）', async () => {
-  const { moduleExports } = await loadClient()
-  const { ctx, bySlot } = makeCtx()
-  moduleExports.apply(ctx)
-  const component = bySlot.get('tool.call.toolview').component
+  const dockBtn = findNode(tree, node => node.type === 'button' && node.props && node.props['data-card-action'] === 'dock')
+  dockBtn.props.onClick()
+  assert.equal(events.length, 1)
+  assert.equal(events[0].detail.tab, 'draft', '有草稿时直达 dock 草稿页')
 
-  const blocking = component({ block: blockWithPayload(SAMPLE_STATE), t: (key) => key })
-  assert.ok(collectText(blocking).join(' ').includes('引用段落中查不到'), '有阻断问题时应默认展示审稿页')
-
-  const clean = JSON.parse(JSON.stringify(SAMPLE_STATE))
-  clean.task.audit.summary.blocking_issues = 0
-  clean.task.audit.issues = []
-  const draftView = component({ block: blockWithPayload(clean), t: (key) => key })
-  assert.ok(collectText(draftView).join(' ').includes('正文草稿'), '无阻断时应默认展示草稿页')
+  // 步骤条第 3 步 → dock 提纲，第 4 步 → dock 草稿
+  const steps = findAll(tree, node => node.props && node.props['data-step'] !== undefined)
+  steps[2].props.onClick()
+  assert.equal(events[events.length - 1].detail.tab, 'outline')
+  steps[3].props.onClick()
+  assert.equal(events[events.length - 1].detail.tab, 'draft')
 })
 
 test('工作台卡片：运行中显示加载态', async () => {
@@ -828,7 +950,50 @@ test('右侧栏：dock 上的「待核实 N」按快照计数，点击用 openTa
   assert.equal(calls.length, 1)
   assert.equal(calls[0].sessionId, 's-1')
   assert.equal(calls[0].kind, 'writingVerification')
-  assert.deepEqual(calls[0].options.params, { focus: null })
+  assert.deepEqual(calls[0].options.params, { focus: null, entry: 'audit' })
+})
+
+test('dock 展开页只留方法/提纲/草稿：素材归右栏知识库，审稿归右栏审查报告', async () => {
+  const calls = []
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlot } = makeCtx({
+    sidebarRight: {
+      openTabIn(sessionId, kind, options) {
+        calls.push({ sessionId, kind, options })
+      },
+      tabsIn: () => [{ id: 'tab-1', kind: 'writingVerification' }],
+    },
+  })
+  moduleExports.apply(ctx)
+  const dock = bySlot.get('conversation.input.dock').component
+  snapshot(VERIFY_STATE)
+  const props = { useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-1' }
+  const expanded = renderWithState(dock, props, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const toggle = findNode(tree, node => node.type === 'button' && collectText(node).join(' ').includes('dockExpand'))
+      assert.ok(toggle, '应有「展开工作台」按钮')
+      toggle.props.onClick()
+    },
+  })
+  const text = collectText(expanded).join(' ')
+  const tabButtons = findAll(expanded, node => node.type === 'button' && node.props && node.props['data-tab'])
+  assert.deepEqual(tabButtons.map(node => node.props['data-tab']), ['methods', 'outline', 'draft'], 'dock 只留方法/提纲/草稿三页签：' + text.slice(0, 160))
+  assert.ok(!text.includes('audit'), 'dock 展开页不再有审稿页签')
+  assert.ok(!text.includes('verifyOpen'), '不再出现「在右侧栏查看」的重复块')
+  assert.equal(findNode(expanded, node => node.props && node.props['data-verify-item']), null, '不在 dock 里重复铺待核实条目')
+
+  // 步骤条第 1 步「明确任务」→ 右侧栏知识库；第 5 步「征求意见」→ 右侧栏审查报告
+  const steps = findAll(expanded, node => node.props && node.props['data-step'] !== undefined)
+  assert.equal(steps.length, 5, '五步进度条仍在')
+  steps[0].props.onClick()
+  assert.equal(calls.length, 1, '第 1 步应打开右侧栏')
+  assert.equal(calls[0].kind, 'writingVerification')
+  assert.equal(calls[0].options.params.entry, 'kb')
+
+  steps[4].props.onClick()
+  assert.equal(calls.length, 2, '第 5 步应打开右侧栏')
+  assert.equal(calls[1].options.params.entry, 'audit')
 })
 
 test('右侧栏：打不开时降级为就地展开审稿页并说明原因', async () => {
@@ -914,6 +1079,30 @@ test('右侧栏面板：空态分三种，不伪造内容', async () => {
   assert.ok(collectText(panel({ sessionId: 's-1', t: (key) => key })).join(' ').includes('verifyEmptyClean'))
 })
 
+test('右侧栏面板：外部可指定先看知识库 / 个性化指令（params.entry）', async () => {
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlot } = makeCtx()
+  moduleExports.apply(ctx)
+  const panel = bySlot.get('sidebar.right.pane.tab').component
+  snapshot(withVerifyState(), Date.now(), 's-entry')
+
+  const kb = panel({
+    sessionId: 's-entry',
+    t: (key) => key,
+    useTabInfo: () => ({ tab: { navigation: { params: { entry: 'kb' } } } }),
+  })
+  const kbText = collectText(kb).join(' ')
+  assert.ok(kbText.includes('kbTitle') && kbText.includes('kbSharedTitle'), 'params.entry=kb 时直接落在知识库：' + kbText.slice(0, 120))
+  assert.ok(!kbText.includes('verifyTitle'), '不落在审查报告')
+
+  const pref = panel({
+    sessionId: 's-entry',
+    t: (key) => key,
+    useTabInfo: () => ({ tab: { navigation: { params: { entry: 'pref' } } } }),
+  })
+  assert.ok(collectText(pref).join(' ').includes('prefWordTitle'), 'params.entry=pref 时直接落在个性化指令')
+})
+
 test('右侧栏面板：v1 快照（只有 audit.issues）也能列出来', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx()
@@ -958,7 +1147,7 @@ test('右侧栏标题：跟着快照显示条目数', async () => {
   assert.ok(!text.includes('· 0'), '没有条目时不显示 · 0')
 })
 
-test('一篇 = 一个会话：dock 上能新建另一篇，且不会丢当前这篇', async () => {
+test('一篇 = 一个会话：dock 不再重复「新建一篇」入口（新建交给左侧栏与欢迎页）', async () => {
   const started = []
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx({
@@ -974,16 +1163,13 @@ test('一篇 = 一个会话：dock 上能新建另一篇，且不会丢当前这
 
   snapshot(SAMPLE_STATE, Date.now(), 's-1')
   const view = dock({ useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-1' })
-  const create = findNode(view, node => node.type === 'button' && collectText(node).join(' ').includes('newArticle'))
-  assert.ok(create, '应有「新建一篇」按钮')
-  create.props.onClick()
-
-  assert.equal(started.length, 1)
-  assert.equal(started[0].options.agentPreset, 'ecnu-writing')
-  assert.equal(started[0].options.whenDraftExists, 'keep', '新建另一篇不能动当前这篇的草稿')
+  const text = collectText(view).join(' ')
+  assert.equal(findNode(view, node => node.type === 'button' && collectText(node).join(' ').includes('newArticle')), null, 'dock 里不应再出现「新建一篇」按钮：' + text)
+  assert.ok(findNode(view, node => node.type === 'button' && collectText(node).join(' ').includes('dockExpand')), '展开工作台入口仍在')
+  assert.equal(started.length, 0, '渲染 dock 不应触发新建会话')
 })
 
-test('一篇 = 一个会话：dock 列出其他在写的文章，点「打开」跳回那个会话', async () => {
+test('一篇 = 一个会话：dock 不再重复「在写的文章」列表（交给左侧写作会话栏）', async () => {
   const opened = []
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx({
@@ -1008,19 +1194,11 @@ test('一篇 = 一个会话：dock 列出其他在写的文章，点「打开」
 
   const view = dock({ useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-1' })
   const text = collectText(view).join(' ')
-  assert.ok(text.includes('othersToggle 2'), '应提示还有 2 篇在写：' + text)
-
-  const rows = findAll(view, node => Boolean(node.props && node.props['data-other-task']))
-  assert.equal(rows.length, 2, '两篇都列出来')
-
-  const bound = rows.find(row => row.props['data-other-task'] === 'T20261126010101-AAAA')
-  const openButton = findNode(bound, node => node.type === 'button' && collectText(node).join(' ').includes('othersOpen'))
-  assert.ok(openButton, '绑定会话的那篇应有「打开」按钮')
-  openButton.props.onClick()
-  assert.deepEqual(opened, ['s-2'], '点「打开」应跳到那篇所在的会话')
-
-  const unbound = rows.find(row => row.props['data-other-task'] === 'T20261126020202-BBBB')
-  assert.ok(collectText(unbound).join(' ').includes('othersUnbound'), '没绑定会话时说明原因，不给假按钮')
+  assert.equal(findAll(view, node => node.props && (node.props['data-other-task'] || node.props['data-others-toggle'] || node.props['data-others-list'] || node.props['data-adopt-hint'])).length, 0, 'dock 不再出现在写文章列表/开关/旧任务提示')
+  assert.ok(!text.includes('othersToggle'), '不再显示「在写的文章」：' + text)
+  assert.ok(!text.includes('写一篇经验案例'), '其他在写文章不在 dock 重复列出')
+  assert.equal(findNode(view, node => node.type === 'button' && collectText(node).join(' ').includes('othersOpen')), null, 'dock 里不再有「打开」其他文章的按钮')
+  assert.equal(opened.length, 0)
 })
 
 test('快照隔离：A 会话的快照不会出现在 B 会话里', async () => {
@@ -1044,7 +1222,7 @@ test('快照隔离：A 会话的快照不会出现在 B 会话里', async () => 
   )
 })
 
-test('一篇 = 一个会话：新会话不显示别的篇，只提示旧任务怎么接上', async () => {
+test('一篇 = 一个会话：新会话的 dock 不重复别的篇与旧任务提示（交给左侧写作会话栏）', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx()
   moduleExports.apply(ctx)
@@ -1066,14 +1244,14 @@ test('一篇 = 一个会话：新会话不显示别的篇，只提示旧任务�
 
   const text = collectText(dock({ useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-new' })).join(' ')
   assert.ok(text.includes('noSnapshot') === false, '有快照就不该说没有快照')
-  assert.ok(text.includes('T20261126061940-SFKX'), '旧任务号要出现在提示里：' + text)
-  assert.ok(text.includes('adoptHint') || text.includes('adoptHowTo'), '要说清怎么把这旧任务接上')
+  assert.ok(!text.includes('T20261126061940-SFKX'), 'dock 不再列出别的篇/旧任务号（左栏统一承担）：' + text)
+  assert.ok(!text.includes('adoptHint') && !text.includes('adoptHowTo'), 'dock 不再重复旧任务接续提示')
   assert.ok(!text.includes('2700'), '不能把旧文章的草稿数据画到新会话里')
 })
 
 // ── 2026-11-27 会议后的界面：首页 / 五步进度 / 右栏三入口 / 素材引用角标 ──
 
-test('欢迎页：照原生首屏排（logo + 大字标题 + 副标题 + 五步一行），重新校验资源清缓存', async () => {
+test('首页：空白环境展示标题 / 副标题 / 四枚只展示的体裁标签（旧的五步与重校验撤掉）', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx({ uiWorkspace: { startSession() {}, openSession() {} } })
   moduleExports.apply(ctx)
@@ -1098,17 +1276,20 @@ test('欢迎页：照原生首屏排（logo + 大字标题 + 副标题 + 五步�
   const text = collectText(page).join(' ')
 
   const welcome = findNode(page, node => node.props && node.props['data-writing-welcome'] !== undefined)
-  assert.ok(welcome, '中列要有欢迎页：' + text)
-  assert.ok(text.includes('homeTitle'), '欢迎页标题')
-  assert.ok(text.includes('homeSub'), '副标题说明素材来源与提纲门禁')
-  assert.ok(text.includes('welcomeHint'), '五步收成一行')
-  assert.ok(text.includes('welcomeCollect'), '素材怎么交进来也给一行提示')
+  assert.ok(welcome, '中列要有首页：' + text)
+  assert.ok(text.includes('homeTitle'), '首页标题')
+  assert.ok(text.includes('homeSub'), '副标题说明素材与事实')
+  assert.ok(text.includes('homeGenres'), '体裁标签')
+  assert.ok(findNode(welcome, node => node.props && node.props['data-writing-home-tags'] !== undefined), '有标签容器')
+  assert.equal(text.includes('welcomeHint'), false, '五步提示已撤掉')
+  assert.equal(text.includes('homeResume'), false, '继续上次按钮已撤掉')
+  assert.equal(text.includes('homeRevalidate'), false, '重校验按钮已撤掉')
   assert.ok(findNode(welcome, node => node.type === 'h1'), '标题用 h1，和原生首屏一个层级')
   assert.ok(
     findNode(welcome, node => String(node.type) === 'svg' || (node.props && node.props.viewBox === '0 0 24 24')),
-    '标题上方要有 logo（原生首屏那支笔）',
+    '标题上方要有笔标',
   )
-  // 五步卡片与「在写的文章」列表都不再铺在欢迎页上。
+  // 五步卡片与「在写的文章」列表都不再铺在首页上。
   assert.equal(findNode(page, node => node.props && node.props['data-home-step'] !== undefined), null, '不再有步骤卡片')
   // 左列 = 写作会话（按任务里挂的 session_id 兜底），没绑会话的旧任务单列一处。
   const sessionRow = findNode(page, node => node.props && node.props['data-ws-session'] === 's-x')
@@ -1117,12 +1298,30 @@ test('欢迎页：照原生首屏排（logo + 大字标题 + 副标题 + 五步�
   assert.ok(text.includes('T20261126130000-OLD1'), '没绑定会话的旧任务也要列出来')
   assert.ok(text.includes('wsUnbound'), '并说明这些是没绑会话的，不给假按钮')
   assert.ok(findNode(page, node => node.props && node.props['data-ws-column'] === 'review'), '右列是审查')
+})
 
-  const revalidate = findNode(page, node => node.type === 'button' && collectText(node).join(' ').includes('homeRevalidate'))
-  assert.ok(revalidate, '应有「重新校验资源」')
-  assert.doesNotThrow(() => revalidate.props.onClick())
-  assert.equal(window.localStorage.getItem('ecnu-writing-workbench:snapshot'), null, '点了应清掉本地快照缓存')
-  assert.notEqual(window.localStorage.getItem('ecnu-writing-workbench:snapshot:s-home'), null, '只清全局键，别把本会话的也删了')
+test('首页组件：四枚体裁只展示（不可点），文案来自 locale', async () => {
+  const { moduleExports } = await loadClient()
+  const { ctx, dictionaries } = makeCtx()
+  moduleExports.apply(ctx)
+  const entry = dictionaries.find(item => item.namespace === 'writingWorkbench')
+  assert.ok(entry, '要注册写作工作台的文案字典')
+  const zh = entry.dictionary.zh
+  const hero = moduleExports.__ui.HomeHero({ t: (key) => zh[key] ?? key })
+  const text = collectText(hero).join(' ')
+  assert.ok(text.includes('今天写什么材料？'))
+  assert.ok(text.includes('把素材交给我，先理清事实，再动笔写。'))
+
+  const tags = findAll(hero, node => node.props && node.props['data-writing-home-tag'] !== undefined)
+  assert.deepEqual(
+    tags.map(node => collectText(node).join('')),
+    ['经验总结', '工作模式', '问题导向', '活动纪实'],
+    '四枚标签按设计稿顺序排列',
+  )
+  for (const tag of tags) {
+    assert.equal(tag.type, 'span', '只展示，不是按钮')
+    assert.equal(tag.props.onClick, undefined, '没有点击事件')
+  }
 })
 
 test('五步进度条：OUTLINE_PENDING 停在第 3 步，前后步骤各自打勾/置灰', async () => {
@@ -1162,20 +1361,29 @@ test('右栏：一个页签里放知识库 / 审查报告 / 个性化指令三�
   entries.forEach(entry => assert.doesNotThrow(() => entry.props.onClick()))
 })
 
-test('素材引用：草稿里的 S001:P0007 渲染成可点角标', async () => {
+test('素材引用：草稿里的 S001:P0007 在 dock 草稿页渲染成可点角标', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx()
   moduleExports.apply(ctx)
+  const dock = bySlot.get('conversation.input.dock').component
 
   const state = JSON.parse(JSON.stringify(SAMPLE_STATE))
   state.task.audit.issues = []
   state.task.draft.preview = '本次校运会共设 42 个项目 S001:P0007，参与学生 S002:P0003 人次。'
-  const card = bySlot.get('tool.call.toolview').component({ block: blockWithPayload(state), t: (key) => key })
+  snapshot(state, Date.now(), 's-cite')
+  const expanded = renderWithState(dock, { useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-cite' }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const toggle = findNode(tree, node => node.type === 'button' && collectText(node).join(' ').includes('dockExpand'))
+      assert.ok(toggle, '应有「展开工作台」按钮')
+      toggle.props.onClick()
+    },
+  })
 
-  const chips = findAll(card, node => node.props && node.props['data-cite'])
+  const chips = findAll(expanded, node => node.props && node.props['data-cite'])
   assert.equal(chips.length, 2, '两个锚点都应是角标')
   assert.deepEqual(chips.map(node => node.props['data-cite']), ['S001:P0007', 'S002:P0003'])
-  const text = collectText(card).join(' ')
+  const text = collectText(expanded).join(' ')
   assert.ok(text.includes('S001·P0007'), '角标显示成 S001·P0007：' + text)
   assert.ok(text.includes('citeHint'), '要有「角标是素材出处」的说明')
   chips.forEach(chip => assert.doesNotThrow(() => chip.props.onClick()))
@@ -1185,12 +1393,20 @@ test('素材引用：有锚点但不带角标的正文保持原样，不插按�
   const { moduleExports } = await loadClient()
   const { ctx, bySlot } = makeCtx()
   moduleExports.apply(ctx)
+  const dock = bySlot.get('conversation.input.dock').component
 
   const state = JSON.parse(JSON.stringify(SAMPLE_STATE))
   state.task.audit.issues = []
   state.task.draft.preview = '正文草稿……'
-  const card = bySlot.get('tool.call.toolview').component({ block: blockWithPayload(state), t: (key) => key })
-  assert.equal(findAll(card, node => node.props && node.props['data-cite']).length, 0)
+  snapshot(state, Date.now(), 's-nocite')
+  const expanded = renderWithState(dock, { useProjection: () => 'ecnu-writing', t: (key) => key, sessionId: 's-nocite' }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const toggle = findNode(tree, node => node.type === 'button' && collectText(node).join(' ').includes('dockExpand'))
+      toggle.props.onClick()
+    },
+  })
+  assert.equal(findAll(expanded, node => node.props && node.props['data-cite']).length, 0)
 })
 
 test('素材引用上拉框：给出锚点、待核实条目与「必须人工确认」，不伪造原文', async () => {
@@ -1276,8 +1492,16 @@ test('右栏：知识库能直接加素材（上传 / 粘贴），个性化指�
     assert.ok(kbText.includes('kbTitle'), '页标题应切到知识库')
     assert.ok(kbText.includes('S001') && kbText.includes('S002'), '知识库要列素材编号')
     assert.ok(kbText.includes('工作模式总结'), '要带分类')
-    assert.ok(kbText.includes('kbUpload') && kbText.includes('kbPaste'), '知识库要能加素材')
-    assert.ok(kbText.includes('kbUploadHint'), '要写清支持哪些格式')
+    assert.ok(kbText.includes('kbDropTitle') && kbText.includes('kbPaste'), '知识库要能加素材')
+    assert.ok(kbText.includes('kbDropSub') && kbText.includes('kbUploadHint'), '要写清支持哪些格式')
+    assert.ok(findNode(kb, node => node.props && node.props['data-kb-dropzone'] !== undefined), '要有可见的文件上传区')
+
+    // 右栏知识库的素材条目是可点开的链接：新标签打开本地素材正文
+    const materialLinks = findAll(kb, node => node.props && typeof node.props['data-material-link'] === 'string')
+    assert.equal(materialLinks.length, 2, '两条素材都应渲染成链接')
+    assert.ok(materialLinks.every(node => node.type === 'a' && node.props.target === '_blank'), '链接在新标签打开')
+    assert.equal(materialLinks[0].props.href, '/writing-assistant/api/materials/document?source_id=S001')
+    assert.ok(collectText(materialLinks[0]).join(' ').includes('kbOpenMaterial') || materialLinks[0].props.title === 'kbOpenMaterial', '链接要有打开本地素材的提示')
 
     const file = { name: '新活动纪实.md', arrayBuffer: async () => Buffer.from('# 标题\n正文', 'utf8') }
     const picker = findNode(kb, node => node.props && node.props['data-kb-file'] === '')
@@ -1438,9 +1662,11 @@ test('整页：左列选中一篇 → 中列挂上原生对话（真输入框在
     null,
     '选中会话后不再显示首页内容',
   )
+  const right = findNode(page, node => node.props && node.props['data-ws-column'] === 'review')
+  assert.equal(right.props.style.width, 372, '右栏默认宽度对齐新预览')
 })
 
-test('整页：新建出来的空白会话，中列照原生首屏渲染（hero 相位）', async () => {
+test('整页：新建出来的空白会话，输入框仍是原生首屏，标题/体裁由插件盖上', async () => {
   const { moduleExports } = await loadClient()
   const reference = { sessionId: 's-blank', ready: Promise.resolve('binding'), release() {} }
   const { ctx, bySlot } = makeCtx({
@@ -1467,15 +1693,23 @@ test('整页：新建出来的空白会话，中列照原生首屏渲染（hero 
 
   const root = findNode(page, node => node.props && node.props['data-ws-conv-root'] !== undefined)
   assert.ok(root, '中列要有原生对话的挂载点')
-  assert.equal(root.props['data-phase'], 'hero', '空白会话走原生首屏相位：logo + 大字标题 + 输入框居中')
+  assert.equal(root.props['data-phase'], 'hero', '空白会话走原生首屏相位（输入框居中）')
   assert.deepEqual(seen[0], ['writing-workbench.conversation', { welcome: true }], '要把「这是首屏」传给子 slot')
   assert.equal(
     findNode(page, node => node.props && node.props['data-writing-welcome'] !== undefined),
     null,
-    '选了会话就不再显示大厅欢迎页',
+    '选了会话就不再显示大厅兜底首页',
+  )
+  const overlay = findNode(page, node => node.props && node.props['data-writing-home-overlay'] !== undefined)
+  assert.ok(overlay, '空白会话的首屏上要盖插件的新标题/体裁')
+  assert.ok(findNode(overlay, node => node.type === 'h1'), '标题还是 h1')
+  assert.ok(findNode(overlay, node => node.props && node.props['data-writing-home-tags'] !== undefined), '体裁标签')
+  assert.ok(
+    String(moduleExports.__ui.__styles).includes('[data-writing-workspace] [data-ws-conv] [class*="_headline"]'),
+    '工作台里要藏掉宿主原生的 logo + 大标题，只留插件这组',
   )
 
-  // 占用者只转交 factory：hero 相位一并交回给原生，自己不画标题与输入框。
+  // 占用者只转交 factory：hero 相位交回给原生；输入框不自己画。
   const host = bySlot.get('writing-workbench.conversation')
   const calls = []
   host.component({
@@ -2158,6 +2392,115 @@ test('待核实面板：处理过的条目带「已确证 / 已忽略」标签�
   assert.ok(!collectText(fresh).join(' ').includes('verifyReviewPending'), '待处理的条目不加多余标签')
 })
 
+test('右侧栏审查报告：已人工处理的条目移出待处理列表，收进可展开的「已人工处理」区', async () => {
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlot } = makeCtx()
+  moduleExports.apply(ctx)
+  const state = JSON.parse(JSON.stringify(VERIFY_STATE))
+  state.task.verification.total = state.task.verification.items.length
+  const first = state.task.verification.items[0]
+  first.review = { status: 'confirmed', note: '已核对原件', by: '王老师', at: '2026-11-26T09:00:00.000Z' }
+  state.task.verification.total = state.task.verification.items.length - 1
+  snapshot(state, Date.now(), 's-processed')
+
+  const panel = bySlot.get('sidebar.right.pane.tab').component
+  const props = { sessionId: 's-processed', t: (key) => key }
+  const initial = panel(props)
+  const initialText = collectText(initial).join(' ')
+  assert.ok(initialText.includes('verifyProcessed 1'), '二级菜单应有「已人工处理 1」入口：' + initialText)
+  assert.ok(!initialText.includes(first.text), '已人工处理的条目不占默认待处理列表')
+  const filterAll = findNode(initial, node => node.type === 'button' && collectText(node).join(' ').includes('verifyFilterAll'))
+  assert.ok(filterAll, '应有「全部」筛选')
+  assert.ok(collectText(filterAll).join(' ').includes('verifyFilterAll 2'), '待处理筛选只计未处理条目：' + collectText(filterAll).join(' '))
+  assert.equal(findNode(initial, node => node.props && node.props['data-processed-list'] !== undefined), null, '默认停在待核实，不显示已处理条目')
+
+  let switched = false
+  const processed = renderWithState(panel, props, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const tab = findNode(tree, node => node.type === 'button' && node.props && node.props['data-subtab'] === 'processed')
+      assert.ok(tab, '应有「已人工处理」二级菜单')
+      switched = true
+      tab.props.onClick()
+    },
+  })
+  assert.ok(switched, '应真实切到「已人工处理」二级菜单')
+  const processedText = collectText(processed).join(' ')
+  assert.ok(processedText.includes(first.text), '切过去后能看到已人工处理的条目')
+  assert.ok(processedText.includes('verifyReviewConfirmed'), '并带人工结论标签')
+  assert.ok(findNode(processed, node => node.props && node.props['data-processed-list'] !== undefined), '已处理列表出现在二级菜单里')
+  assert.ok(!processedText.includes('verifyHowToUpdate'), '已处理视图不重复显示待核实操作说明')
+})
+
+test('右栏：知识库有共享知识库占位；个性化指令有 Word 导出格式通用选项', async () => {
+  const { moduleExports } = await loadClient()
+  const { ctx, bySlot } = makeCtx()
+  moduleExports.apply(ctx)
+  snapshot(withVerifyState(), Date.now(), 's-new-ui')
+  const panel = bySlot.get('sidebar.right.pane.tab').component
+
+  const kb = panel({ sessionId: 's-new-ui', t: (key) => key, initialPane: 'kb' })
+  const kbText = collectText(kb).join(' ')
+  assert.ok(kbText.includes('kbTitle') && kbText.includes('kbSharedTitle'), '知识库二级菜单有「本地素材 / 共享知识库」：' + kbText.slice(0, 200))
+  assert.ok(findNode(kb, node => node.props && node.props['data-subtab'] === 'materials'), '默认停在本地素材')
+  assert.equal(findNode(kb, node => node.props && node.props['data-kb-shared'] !== undefined), null, '共享知识库占位不混在本地素材里')
+  const kbShared = renderWithState(panel, { sessionId: 's-new-ui', t: (key) => key, initialPane: 'kb' }, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const tab = findNode(tree, node => node.type === 'button' && node.props && node.props['data-subtab'] === 'shared')
+      assert.ok(tab, '应有共享知识库二级菜单')
+      tab.props.onClick()
+    },
+  })
+  const kbSharedText = collectText(kbShared).join(' ')
+  assert.ok(kbSharedText.includes('kbSharedTitle') && kbSharedText.includes('kbSharedPending'), '切到共享知识库显示占位：' + kbSharedText.slice(0, 200))
+  assert.ok(findNode(kbShared, node => node.props && node.props['data-kb-shared'] !== undefined), '共享知识库占位块存在')
+  assert.equal(findNode(kbShared, node => node.props && node.props['data-kb-dropzone'] !== undefined), null, '共享知识库一屏不混入本地上传区')
+
+  const pref = panel({ sessionId: 's-new-ui', t: (key) => key, initialPane: 'pref' })
+  const prefText = collectText(pref).join(' ')
+  assert.ok(prefText.includes('prefStyleTitle') && prefText.includes('prefWordTitle'), '个性化指令二级菜单分「文风与禁忌 / Word 导出格式」')
+  assert.ok(findNode(pref, node => node.props && node.props['data-pref-input'] !== undefined), '默认显示文风与禁忌')
+  assert.equal(findNode(pref, node => node.props && node.props['data-word-import'] !== undefined), null, 'Word 导出格式不叠在文风页下面')
+  const relativeLibraryPath = moduleExports.__ui.relativeLibraryPath
+  assert.equal(relativeLibraryPath('D:\\Documents\\EduWork\\宣传写作素材库\\runtime\\preferences.md'), 'runtime/preferences.md', 'Windows 路径只显示库内相对位置')
+  assert.equal(relativeLibraryPath('/Users/alice/Documents/EduWork/宣传写作素材库/runtime/preferences.md'), 'runtime/preferences.md', 'macOS 路径同样处理')
+  assert.equal(relativeLibraryPath('C:\\Users\\张三\\OneDrive\\文档\\EduWork\\宣传写作素材库\\runtime\\preferences.md'), 'runtime/preferences.md', '文档目录被重定向的用户也一致')
+  assert.equal(relativeLibraryPath(''), '')
+  const prefTabs = findAll(pref, node => node.props && node.props['data-subtab'])
+  assert.deepEqual(prefTabs.map(node => node.props['data-subtab']), ['style', 'word'], '个性化指令二级菜单两项')
+  prefTabs.forEach(tab => assert.doesNotThrow(() => tab.props.onClick()))
+  // 直接按初始子菜单渲染 Word 一屏（轻量渲染器按 hook 下标存状态，不模拟组件替换时的重挂载）。
+  const word = panel({ sessionId: 's-new-ui', t: (key) => key, initialPane: 'pref', initialSubTab: 'word' })
+  assert.equal(findNode(word, node => node.props && node.props['data-pref-input'] !== undefined), null, 'Word 一屏不混入文风输入框')
+  assert.ok(findNode(word, node => node.props && node.props['data-word-import'] !== undefined), 'Word 卡片要有导入文档自动识别入口')
+  const importFile = findNode(word, node => node.props && node.props['data-word-import-file'] === '')
+  assert.ok(importFile, '导入文档要有隐藏文件选择器')
+  for (const ext of ['.docx', '.doc', '.pdf']) assert.ok(importFile.props.accept.includes(ext), '导入文档应接受 ' + ext)
+  const fields = findAll(word, node => node.props && typeof node.props['data-word-field'] === 'string')
+  assert.deepEqual(fields.map(node => node.props['data-word-field']), ['font', 'size', 'lineHeight', 'margin', 'h1.font', 'h1.size', 'h2.font', 'h2.size'], '正文四项 + 一级/二级标题格式')
+  const save = findNode(word, node => node.type === 'button' && node.props && node.props['data-word-save'] !== undefined)
+  const reset = findNode(word, node => node.type === 'button' && node.props && node.props['data-word-reset'] !== undefined)
+  assert.ok(save && reset, '要有保存格式与恢复默认')
+  assert.doesNotThrow(() => save.props.onClick())
+  assert.doesNotThrow(() => reset.props.onClick())
+
+  // 知识库：默认先看到文件上传区，粘贴正文按需展开
+  const kbProps = { sessionId: 's-new-ui', t: (key) => key, initialPane: 'kb' }
+  const kbInitial = panel(kbProps)
+  assert.equal(findNode(kbInitial, node => node.props && node.props['data-kb-title'] !== undefined), null, '粘贴正文默认收起')
+  const kbOpen = renderWithState(panel, kbProps, {
+    interact: (tree, pass) => {
+      if (pass !== 0) return
+      const toggle = findNode(tree, node => node.type === 'button' && node.props && node.props['data-kb-paste'] !== undefined)
+      assert.ok(toggle, '应有粘贴正文的次要入口')
+      toggle.props.onClick()
+    },
+  })
+  assert.ok(findNode(kbOpen, node => node.props && node.props['data-kb-title'] !== undefined), '点「粘贴正文」后才展开表单')
+  assert.ok(findNode(kbOpen, node => node.props && node.props['data-kb-dropzone'] !== undefined), '上传区仍然保留')
+})
+
 test('注册：五个会改状态的工具各挂一张流程卡片（步骤条才能即时刷新）', async () => {
   const { moduleExports } = await loadClient()
   const { ctx, bySlotAll } = makeCtx()
@@ -2252,7 +2595,10 @@ test('左列头部：「添加工作区…」按钮用原生 workspace.picker �
   assert.equal(opened.length, 1, '点按钮后弹出原生目录选择菜单')
   opened[0].options.onPick('w-new')
   await new Promise(resolve => setTimeout(resolve, 0))
-  assert.deepEqual(created, [{ agentPreset: 'ecnu-writing', workspaceId: 'w-new' }], '在选的目录里开写作会话')
+  assert.deepEqual(created, [
+    { agentPreset: 'ecnu-writing', workspaceId: 'w-a' },
+    { agentPreset: 'ecnu-writing', workspaceId: 'w-new' },
+  ], '先自动在当前工作区开篇，选目录后在新目录再开一篇')
   window.localStorage.removeItem('ecnu-writing-workbench:selected')
 })
 

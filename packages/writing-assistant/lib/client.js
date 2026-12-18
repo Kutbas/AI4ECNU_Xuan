@@ -114,29 +114,23 @@ window.__ModuleLoader__.load({
         othersEmpty: '只有这一篇在写。',
         othersOpen: '打开',
         othersUnbound: '未绑定会话',
+        othersExpandHint: '展开其他在写的文章',
+        othersCollapseHint: '收起其他在写的文章',
     adoptHint: '这几篇是 0.4.0 之前建的，还没绑会话：',
     adoptHowTo: '在对话里说「接着写 <任务号>」就能接过来',
         openSessionFailed: '打不开那个会话',
         lastSnapshot: '上次的工作台快照',
         noSnapshot: '还没有快照。在对话里说「打开写作工作台」就会生成。',
         snapshotAt: '记录于',
-        // ── 欢迎页（照原生新会话首屏：logo + 大字标题 + 副标题 + 输入框）──
-        homeTitle: '今天你需要写作什么材料？',
-        homeSub: '素材由你提供，提纲经你确认后才会起草。',
-        // 五步与素材提示收成轻量两行，不再铺成卡片列表。
-        welcomeHint: '五步：明确任务 → 收集素材 → 拟定提纲 → 撰写初稿 → 征求意见 · 第 1、3、5 步由人确认',
-        welcomeCollect: '素材直接发到输入框即可；要指定文体就在单独一行写「形式：通知」。',
+        // ── 首页（照新首屏：笔标 + 标题 + 副标题 + 只展示的体裁）──
+        homeTitle: '今天写什么材料？',
+        homeSub: '把素材交给我，先理清事实，再动笔写。',
+        /** 首页只展示的四种体裁（不做点击筛选，用 | 分隔）。 */
+        homeGenres: '经验总结|工作模式|问题导向|活动纪实',
+        // 没有已就绪的工作区时，首页上才出现的兜底按钮。
         homeNew: '新建写作会话',
         homeNewHint: '开一个新会话写另一篇；当前这篇不受影响',
-        homeResume: '继续上次这篇',
-        homeResumeHint: '回到最近在写的那个写作会话',
-        homeResumeFailed: '没有可回去的写作会话，点「新建写作会话」开一篇',
         homeNewFailed: '没建成新会话：界面服务还没就绪，稍等一下再点一次',
-        homeRevalidate: '重新校验资源',
-        homeRevalidateHint: '清掉本地快照缓存，让工作台下次重新取一次',
-        homeRevalidateDone: '已清空本地快照缓存。要让 Host 重新校验素材，在对话里说「重新校验素材」。',
-        homeRevalidateFailed: '清缓存失败：浏览器存储不可用，先刷新页面再试',
-        homeFoot: '一篇 = 一个会话；会话里挂着同一套素材库。',
         // 新会话（空白）时贴在原生输入框上方的那一行说明。
         heroHint: '素材由你提供 · 提纲经你确认才会起草 · 第 1、3、5 步由人确认',
         // ── 整页工作区（左会话 / 中首页 / 右审查）──
@@ -203,7 +197,12 @@ window.__ModuleLoader__.load({
         entryAuditSub: '待核实条目',
         entryPref: '个性化指令',
         entryPrefSub: '文风与禁忌',
+        panelTools: '写作工具',
         kbTitle: '知识库',
+        kbSubLocal: '本地素材',
+        kbSharedTitle: '共享知识库',
+        kbSharedPending: '待接入',
+        kbSharedHint: '接口尚未接入，暂不展示内容；后续由 Agent 在写作时调用检索。',
         prefTitle: '个性化指令',
         prefEmpty: '个性化指令还没接入：现在文风与禁忌写在对话里，Host 按会话记住。接入后这里按人保存。',
         prefHint: '写在这里的要求会进系统提示词：模型每次写宣传材料时都照此执行。它只约束「怎么写」，事实仍以素材库为准。',
@@ -217,9 +216,41 @@ window.__ModuleLoader__.load({
         prefLoading: '读取中…',
         prefWhere: '存在素材库里：',
         prefUpdatedAt: '最后修改：',
+        prefWordTitle: 'Word 导出格式',
+        prefWordHint: '导出 Word 时使用的通用排版偏好；保存后供导出模块读取。',
+        prefWordFont: '中文字体',
+        prefWordSize: '字号',
+        prefWordLine: '行距',
+        prefWordMargin: '页边距',
+        prefWordSave: '保存格式',
+        prefWordReset: '恢复默认',
+        prefWordSaved: '格式已保存',
+        prefWordDirty: '有未保存修改',
+        prefStyleTitle: '文风与禁忌',
+        prefStyleEmptySummary: '还没填写',
+        prefWordImportTitle: '导入文档，自动识别格式',
+        prefWordImportHint: '支持 .docx / .doc / .pdf；读取正文与一级、二级标题的字体、字号、行距、页边距',
+        prefWordImporting: '正在识别…',
+        prefWordImportOk: '已识别并回填格式',
+        prefWordImportHeadingMissing: '未发现 {levels} 标题样式，已保留默认值',
+        prefWordImportPartial: '已从该文件识别中文字体：{font}；其余格式请在下方手动确认（导入 .docx 可精确识别）',
+        prefWordImportNoFont: '未能从该文件自动识别格式，请在下方手动选择（导入 .docx 可精确识别）',
+        prefWordImportFailed: '识别失败：请确认是有效的 .docx 文档，或在下方手动选择',
+        prefWordImportUnsupported: '仅支持 .docx / .doc / .pdf 文档',
+        prefWordManual: '或手动设置',
+        prefWordHeadings: '标题格式',
+        prefWordH1: '一级标题',
+        prefWordH2: '二级标题',
         kbUpload: '上传素材',
         kbImporting: '正在导入…',
         kbUploadHint: '支持 .docx / .md / .txt，单篇不超过 50 MB；导入后素材检索立刻能用。原件只读保存，不会改动你的文件。',
+        kbDropTitle: '点击选择文件，或将文件拖到这里上传',
+        kbDropSub: '支持 .docx / .md / .txt，单篇不超过 50 MB；原件只读保存',
+        kbOpenMaterial: '打开本地素材（新标签查看正文）',
+        summaryOpenKb: '素材与知识库',
+        summaryOpenAudit: '审查报告',
+        summaryOpenDock: '方法与写作产物',
+        panelUnavailable: '右侧栏现在打不开：已就地展开。',
         kbPaste: '粘贴正文',
         kbPasteClose: '收起',
         kbPasteTitle: '标题（必填）',
@@ -279,6 +310,10 @@ window.__ModuleLoader__.load({
         verifyReviewConfirmed: '已确证',
         verifyReviewFlagged: '仍存疑',
         verifyReviewIgnored: '已忽略',
+        verifyProcessed: '已人工处理',
+        verifyProcessedHint: '已确证、仍存疑或已忽略的条目收在这里，不再占待处理列表。',
+        verifyProcessedEmpty: '还没有人工处理过的条目。',
+        verifyPendingNone: '没有待处理的条目。',
         verifyHowToUpdate: '要改一条的结论，在对话里说「第 2 条确证」「这条忽略」，我会记进这一篇。',
         flowTitle: '流程',
         flowDone: '五步走完',
@@ -342,29 +377,22 @@ window.__ModuleLoader__.load({
         othersEmpty: 'Only this one is in progress.',
         othersOpen: 'Open',
         othersUnbound: 'No session bound',
+        othersExpandHint: 'Show the other articles in progress',
+        othersCollapseHint: 'Hide the other articles in progress',
     adoptHint: 'Created before 0.4.0, not bound to any session yet:',
     adoptHowTo: 'Say in the chat: continue <task id> — that attaches it to this session',
         openSessionFailed: 'Could not open that session',
         lastSnapshot: 'Last workbench snapshot',
         noSnapshot: 'No snapshot yet. Say “open the writing workbench” in the conversation.',
         snapshotAt: 'Recorded',
-        // ── Welcome (mirrors the native new-session hero: mark + headline + subtitle + composer) ──
+        // ── Home (mark + headline + subtitle + display-only genres) ──
         homeTitle: 'What are you writing today?',
-        homeSub: 'You supply the material; drafting starts only after you approve the outline.',
-        // The five steps and the material hint collapse into two light lines, no card grid.
-        welcomeHint: 'Five steps: frame the task → collect material → outline → first draft → feedback · steps 1, 3 and 5 need a person',
-        welcomeCollect: 'Send material straight into the composer; add a line “form: notice” to state the genre.',
+        homeSub: 'Give me the material; I will sort out the facts before writing.',
+        homeGenres: 'Experience summary|Working model|Problem-driven|Event report',
+        // Only shown when there is no ready workspace to start in.
         homeNew: 'New writing session',
         homeNewHint: 'Start another article in a new session; this one is untouched',
-        homeResume: 'Resume the last one',
-        homeResumeHint: 'Go back to the most recent writing session',
-        homeResumeFailed: 'No writing session to resume — use “New writing session”',
         homeNewFailed: 'Could not create a session — the UI service is not ready yet; try again in a moment',
-        homeRevalidate: 'Recheck resources',
-        homeRevalidateHint: 'Clear the local snapshot cache so the workbench fetches it again',
-        homeRevalidateDone: 'Local snapshot cleared. To recheck the corpus on the Host, say “recheck the materials” in the conversation.',
-        homeRevalidateFailed: 'Could not clear the cache: browser storage is unavailable. Reload the page and retry.',
-        homeFoot: 'One article = one session; every session shares the same corpus.',
         // One line shown above the native composer in a brand-new (blank) session.
         heroHint: 'You supply the material · drafting starts after your outline approval · steps 1, 3 and 5 need a person',
         // ── Full-page workspace (sessions / home / review) ──
@@ -431,7 +459,12 @@ window.__ModuleLoader__.load({
         entryAuditSub: 'Items to verify',
         entryPref: 'House instructions',
         entryPrefSub: 'Voice and no-gos',
+        panelTools: 'Writing tools',
         kbTitle: 'Knowledge base',
+        kbSubLocal: 'Local materials',
+        kbSharedTitle: 'Shared knowledge base',
+        kbSharedPending: 'Awaiting connection',
+        kbSharedHint: 'No endpoint yet, so nothing is listed here; later the Agent will query it while writing.',
         prefTitle: 'House instructions',
         prefEmpty: 'House instructions are not wired up yet: today the voice and no-go rules live in the conversation and the Host remembers them per session. Later they will be stored per person here.',
         prefHint: 'What you write here goes into the system prompt: the model follows it whenever it writes publicity material. It constrains HOW to write only — facts still come from the material library.',
@@ -445,9 +478,41 @@ window.__ModuleLoader__.load({
         prefLoading: 'Loading...',
         prefWhere: 'Stored in the library:',
         prefUpdatedAt: 'Last changed:',
+        prefWordTitle: 'Word export format',
+        prefWordHint: 'General layout preferences for Word exports; saved for the export module to read.',
+        prefWordFont: 'Chinese font',
+        prefWordSize: 'Font size',
+        prefWordLine: 'Line spacing',
+        prefWordMargin: 'Page margins',
+        prefWordSave: 'Save format',
+        prefWordReset: 'Reset to defaults',
+        prefWordSaved: 'Format saved',
+        prefWordDirty: 'Unsaved changes',
+        prefStyleTitle: 'Voice and no-gos',
+        prefStyleEmptySummary: 'Not set yet',
+        prefWordImportTitle: 'Import a document to detect the format',
+        prefWordImportHint: 'Accepts .docx / .doc / .pdf; reads body and heading 1/2 fonts, sizes, line spacing and page margins',
+        prefWordImporting: 'Reading...',
+        prefWordImportOk: 'Format detected and filled in',
+        prefWordImportHeadingMissing: 'No {levels} style found; defaults kept',
+        prefWordImportPartial: 'Detected Chinese font from this file: {font}; confirm the other fields below (import .docx for full detection)',
+        prefWordImportNoFont: 'Could not detect the format from this file; pick the fields below (import .docx for full detection)',
+        prefWordImportFailed: 'Could not read this file: check that it is a valid .docx, or set the fields below by hand',
+        prefWordImportUnsupported: 'Only .docx / .doc / .pdf documents are accepted',
+        prefWordManual: 'Or set by hand',
+        prefWordHeadings: 'Heading formats',
+        prefWordH1: 'Heading 1',
+        prefWordH2: 'Heading 2',
         kbUpload: 'Upload',
         kbImporting: 'Importing...',
         kbUploadHint: 'Accepts .docx / .md / .txt, up to 50 MB each. Usable for search right after import. The original is stored read-only; your file is not modified.',
+        kbDropTitle: 'Click to choose files, or drop them here',
+        kbDropSub: 'Accepts .docx / .md / .txt, up to 50 MB each; originals are stored read-only',
+        kbOpenMaterial: 'Open the local material (body text in a new tab)',
+        summaryOpenKb: 'Materials & library',
+        summaryOpenAudit: 'Review report',
+        summaryOpenDock: 'Method & draft',
+        panelUnavailable: 'The side panel could not open; expanded here instead.',
         kbPaste: 'Paste text',
         kbPasteClose: 'Collapse',
         kbPasteTitle: 'Title (required)',
@@ -507,6 +572,10 @@ window.__ModuleLoader__.load({
         verifyReviewConfirmed: 'confirmed',
         verifyReviewFlagged: 'still doubtful',
         verifyReviewIgnored: 'ignored',
+        verifyProcessed: 'Handled by a person',
+        verifyProcessedHint: 'Items marked confirmed, still doubtful or ignored are kept here, not in the open list.',
+        verifyProcessedEmpty: 'No items have been handled by a person yet.',
+        verifyPendingNone: 'No open items to verify.',
         verifyHowToUpdate: 'To change a verdict, say “confirm item 2” or “ignore this one” in the conversation; it is recorded on this article.',
         flowTitle: 'Flow',
         flowDone: 'All five steps done',
@@ -535,8 +604,10 @@ window.__ModuleLoader__.load({
     const LEFT_COLLAPSED_KEY = 'ecnu-writing-workbench:left-collapsed'
     const LEFT_RAIL = 48
     const LEFT_WIDTH = { min: 176, max: 460, def: 244 }
-    const RIGHT_WIDTH = { min: 240, max: 560, def: 316 }
+    const RIGHT_WIDTH = { min: 240, max: 560, def: 372 }
     const SNAPSHOT_EVENT = 'ecnu-writing-workbench:snapshot'
+    /** 对话里的摘要卡/步骤条 → 输入框上方 dock：展开并切到指定页签（提纲/草稿/降级页）。 */
+    const DOCK_FOCUS_EVENT = 'ecnu-writing-workbench:focus-dock'
     /** 本插件自己的子 slot：里面挂的是原生 Conversation 的 content factory。 */
     const CONV_SLOT = 'writing-workbench.conversation'
     /** 借出 Session binding 时登记的来源（只用于 retain 计数与调试）。 */
@@ -551,6 +622,10 @@ window.__ModuleLoader__.load({
     const NATIVE_ROOT_CLASS_FALLBACK = 'wSkVaW_root'
     const CONV_STYLES = `
 [data-writing-workspace] [data-conversation-content] { min-height: 0; }
+/* 写作工作台的首屏由插件画标题/体裁（HomeHero），宿主那套 logo + 大字标题在嵌进
+   工作台时藏掉；输入框、工作区标签、dock 都还是原生的。只在工作台里生效，别的
+   会话照旧用宿主的首屏。 */
+[data-writing-workspace] [data-ws-conv] [class*="_headline"] { display: none !important; }
 [data-writing-workspace] [data-conversation-scroll] {
   position: relative;
   justify-content: flex-start !important;
@@ -685,6 +760,25 @@ window.__ModuleLoader__.load({
       }
       return nativeRootClassCache
     }
+    /**
+     * 整页工作区顶部的安全区。
+     *
+     * macOS 的标题栏浮在页面上，main 里的内容得自己避开它；Windows 的
+     * AppFrame 已经用 padding-top 让开了标题栏（`--dsh-frame-top-clearance`
+     * 在 Windows 上也有值，但它只给浮层用），插件再垫一次就会在顶部多出
+     * 一条空白带。原生入口页（插件管理、定时任务）同样只在 darwin 加这段。
+     */
+    function workspaceTopPadding() {
+      try {
+        const root = window.document.documentElement
+        return root && root.dataset && root.dataset.platform === 'darwin'
+          ? 'var(--dsh-frame-top-clearance, 0px)'
+          : 0
+      } catch {
+        return 0
+      }
+    }
+
     /** 把上面那段兜底样式插进 document 一次（组件卸载不收，重挂载时复用）。 */
     function ensureWorkspaceStyles(doc) {
       if (!doc || !doc.head) return
@@ -869,14 +963,34 @@ window.__ModuleLoader__.load({
     }
 
     /** 各处点「待核实」都走这里：成功返回 true，右侧栏不可用返回 false 交给调用方降级。 */
-    function openVerifyFor(sessionId, claimId) {
+    function openVerifyFor(sessionId, claimId, entry) {
       const opener = runtime.openVerify
       if (typeof opener !== 'function') return false
       try {
-        return opener(sessionId, claimId) === true
+        return opener(sessionId, claimId, entry) === true
       } catch {
         return false
       }
+    }
+
+    /** 通过窗口事件让当前会话的 dock 展开并切到指定页签（卡片弱化为摘要卡后由它直达写作产物）。 */
+    function focusDock(sessionId, tab, notice) {
+      try {
+        if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return false
+        const detail = { sessionId: sessionId || '', tab: tab || '', notice: notice || '' }
+        const event = typeof window.CustomEvent === 'function'
+          ? new window.CustomEvent(DOCK_FOCUS_EVENT, { detail })
+          : { type: DOCK_FOCUS_EVENT, detail }
+        window.dispatchEvent(event)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    /** 右栏知识库素材条目的本地正文链接（Host 路由，只读）。 */
+    function materialDocumentUrl(sourceId) {
+      return API_PREFIX + '/materials/document?source_id=' + encodeURIComponent(String(sourceId || ''))
     }
 
     /**
@@ -952,6 +1066,16 @@ window.__ModuleLoader__.load({
       return VERIFY_KINDS.includes(support) ? support : 'issue'
     }
 
+    /** 人工结论：已确证 / 仍存疑 / 已忽略 都算「已人工处理」；待处理与无记录不算。 */
+    function reviewStatusOf(item) {
+      const status = item && item.review && typeof item.review === 'object' ? item.review.status : ''
+      return status === 'confirmed' || status === 'flagged' || status === 'ignored' ? status : ''
+    }
+
+    function isReviewedItem(item) {
+      return reviewStatusOf(item) !== ''
+    }
+
     /**
      * 从快照里取「待核实」数据。
      * v2 快照用 task.verification；v1 快照只有 task.audit.issues，就地映射成同样的形状，
@@ -1005,12 +1129,18 @@ window.__ModuleLoader__.load({
       return counts
     }
 
-    /** 徽标数字：有 verification 用它的总数，没有就按当前类别统计。 */
+    /** 徽标数字：还没人工处理的条数（已确证 / 仍存疑 / 已忽略都不再算待处理）。 */
     function verifyTotal(state) {
       const ver = verificationOf(state)
       if (!ver) return 0
-      if (typeof ver.total === 'number') return ver.total
-      return ver.items.length
+      const items = Array.isArray(ver.items) ? ver.items : []
+      if (!ver.truncated && items.length > 0) return items.filter(item => !isReviewedItem(item)).length
+      if (ver.truncated) {
+        // Host 的 total = 未处理 + 仍存疑；截断时按 counts.flagged 扣掉仍存疑。
+        const flagged = ver.counts && typeof ver.counts.flagged === 'number' ? ver.counts.flagged : 0
+        return Math.max(0, (typeof ver.total === 'number' ? ver.total : items.length) - flagged)
+      }
+      return typeof ver.total === 'number' ? ver.total : 0
     }
 
     const S = {
@@ -1031,7 +1161,9 @@ window.__ModuleLoader__.load({
         borderRadius: 999,
         padding: '1px 8px',
         fontSize: 11,
-        border: '1px solid rgba(128,128,128,0.35)',
+        borderWidth: 1,
+        borderStyle: 'solid',
+        borderColor: 'rgba(128,128,128,0.35)',
         whiteSpace: 'nowrap',
       },
       muted: { color: 'rgba(128,128,128,1)', fontSize: 11 },
@@ -1063,6 +1195,25 @@ window.__ModuleLoader__.load({
         padding: '4px 0',
         borderBottom: '1px dashed rgba(128,128,128,0.18)',
       },
+      /** 知识库里的素材条目：整行是链接，点开在新标签查看本地正文。 */
+      materialLink: {
+        display: 'flex',
+        gap: 8,
+        alignItems: 'baseline',
+        padding: '4px 0',
+        borderBottom: '1px dashed rgba(128,128,128,0.18)',
+        color: 'inherit',
+        textDecoration: 'none',
+        cursor: 'pointer',
+      },
+      materialOpen: {
+        flexShrink: 0,
+        fontSize: 11,
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      },
+      /** 对话内摘要卡：五步条 + 入口按钮 + 一行下一步。 */
+      summaryBody: { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 },
+      summaryActions: { display: 'flex', gap: 6, flexWrap: 'wrap' },
       badge: {
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
         fontSize: 11,
@@ -1076,6 +1227,17 @@ window.__ModuleLoader__.load({
         borderRadius: 4,
         padding: '0 5px',
         background: 'rgba(128,128,128,0.14)',
+        whiteSpace: 'nowrap',
+      },
+      /** 工作台第二行的「在写的文章 N」折叠开关。 */
+      othersToggle: {
+        cursor: 'pointer',
+        border: 'none',
+        background: 'rgba(128,128,128,0.14)',
+        color: 'inherit',
+        borderRadius: 4,
+        padding: '0 5px',
+        fontSize: 11,
         whiteSpace: 'nowrap',
       },
       grow: { flex: 1, minWidth: 0 },
@@ -1235,6 +1397,34 @@ window.__ModuleLoader__.load({
         paddingBottom: 10,
       },
       verifyFilters: { display: 'flex', gap: 4, flexWrap: 'wrap' },
+      verifyProcessedSection: {
+        marginTop: 4,
+        paddingTop: 6,
+        borderTop: '1px dashed var(--dsw-alias-border-l2, rgba(128,128,128,0.25))',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+      },
+      verifyProcessedToggle: {
+        cursor: 'pointer',
+        border: 'none',
+        background: 'transparent',
+        color: 'inherit',
+        padding: 0,
+        font: 'inherit',
+        fontSize: 11.5,
+        fontWeight: 600,
+        textAlign: 'left',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        alignSelf: 'flex-start',
+      },
+      verifyProcessedHint: {
+        fontSize: 11,
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      },
+      verifyProcessedList: { display: 'flex', flexDirection: 'column', gap: 6 },
       verifyFilter: (active) => ({
         cursor: 'pointer',
         border: `1px solid ${active ? 'var(--dsw-alias-border-l4, rgba(128,128,128,0.5))' : 'var(--dsw-alias-border-l3, rgba(128,128,128,0.25))'}`,
@@ -1312,6 +1502,35 @@ window.__ModuleLoader__.load({
         marginBottom: 6,
         borderBottom: '1px dashed var(--dsw-alias-border-l2, rgba(128,128,128,0.25))',
       },
+      kbShared: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4,
+        padding: '7px 9px',
+        marginBottom: 10,
+        borderRadius: 8,
+        border: '1px dashed var(--dsw-alias-border-l3, rgba(128,128,128,0.35))',
+        background: 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.04))',
+      },
+      kbSharedHead: { display: 'flex', alignItems: 'center', gap: 6 },
+      kbSharedTitle: { fontSize: 12, fontWeight: 600 },
+      kbDrop: (active) => ({
+        cursor: 'pointer',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 2,
+        padding: '11px 10px',
+        borderRadius: 8,
+        border: '1px dashed ' + (active ? 'var(--dsw-alias-brand-primary, #2f6feb)' : 'var(--dsw-alias-border-l3, rgba(128,128,128,0.4))'),
+        background: active
+          ? 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12))'
+          : 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.05))',
+        textAlign: 'center',
+      }),
+      kbDropIcon: { fontSize: 15, lineHeight: 1.2, color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))' },
+      kbDropTitle: { fontSize: 12, fontWeight: 500 },
+      kbDropSub: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))' },
       kbUploadBar: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
       kbForm: { display: 'flex', flexDirection: 'column', gap: 6 },
       kbInput: {
@@ -1350,10 +1569,100 @@ window.__ModuleLoader__.load({
             : 'var(--dsw-alias-label-primary, inherit)',
       }),
       prefBody: { display: 'flex', flexDirection: 'column', gap: 8 },
+      prefStack: { display: 'flex', flexDirection: 'column', gap: 10 },
+      prefCard: {
+        border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.24))',
+        borderRadius: 10,
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+        overflow: 'hidden',
+      },
+      prefCardHead: {
+        width: '100%',
+        boxSizing: 'border-box',
+        cursor: 'pointer',
+        border: 'none',
+        background: 'transparent',
+        color: 'inherit',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        padding: '8px 10px',
+        textAlign: 'left',
+        font: 'inherit',
+      },
+      prefCardTitle: { flex: '0 0 auto', fontSize: 12.5, fontWeight: 600 },
+      prefCardSummary: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        fontSize: 11,
+        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+      },
+      prefCardArrow: { flex: '0 0 auto', fontSize: 11, color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))' },
+      prefCardBody: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        padding: '8px 10px 10px',
+        borderTop: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))',
+      },
+      prefCardPad: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        padding: '10px',
+      },
+      prefWord: { display: 'flex', flexDirection: 'column', gap: 7 },
+      prefWordRow: { display: 'flex', alignItems: 'center', gap: 8 },
+      prefWordLabel: {
+        flex: '0 0 62px',
+        fontSize: 11.5,
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+      },
+      prefWordPair: { flex: '1 1 auto', minWidth: 0, display: 'flex', gap: 6 },
+      prefWordSelect: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        width: '100%',
+        boxSizing: 'border-box',
+        font: 'inherit',
+        fontSize: 12,
+        padding: '4px 6px',
+        borderRadius: 6,
+        border: '1px solid var(--dsw-alias-border-l3, rgba(128,128,128,0.35))',
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+        color: 'inherit',
+      },
+      prefWordImport: (active) => ({
+        cursor: 'pointer',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        padding: '8px 10px',
+        borderRadius: 8,
+        border: '1px dashed ' + (active ? 'var(--dsw-alias-brand-primary, #2f6feb)' : 'var(--dsw-alias-border-l3, rgba(128,128,128,0.35))'),
+        background: active
+          ? 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.12))'
+          : 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.05))',
+      }),
+      prefWordImportTitle: { fontSize: 12, fontWeight: 500 },
+      prefWordImportHint: { fontSize: 11, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))' },
+      prefWordImportNote: (tone) => ({
+        fontSize: 11,
+        lineHeight: 1.5,
+        color: tone === 'err'
+          ? 'var(--dsw-alias-label-danger, #c0392b)'
+          : tone === 'warn'
+            ? 'var(--dsw-alias-state-warn-primary, #b07a1e)'
+            : 'var(--dsw-alias-state-success-primary, #2f8f5b)',
+      }),
+      prefWordSubTitle: { fontSize: 11.5, fontWeight: 600, marginTop: 2 },
       prefTextarea: {
         width: '100%',
         boxSizing: 'border-box',
-        minHeight: 200,
+        minHeight: 160,
         resize: 'vertical',
         fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, Consolas, monospace)',
         fontSize: 12.5,
@@ -1764,7 +2073,7 @@ window.__ModuleLoader__.load({
         lineHeight: '17px',
         color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
       },
-      wsCenter: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' },
+      wsCenter: { position: 'relative', flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' },
       wsRight: {
         flexShrink: 0,
         minHeight: 0,
@@ -1794,8 +2103,8 @@ window.__ModuleLoader__.load({
           : 'var(--dsw-alias-border-l2, rgba(128,128,128,0.22))',
       }),
       /**
-       * 欢迎页：照原生新会话首屏的比例居中排：logo + 大字标题（26/32、500）+ 副标题，
-       * 下面是轻量两行提示与按钮。不做卡片列表（五步不再铺成五个框）。
+       * 首页兜底（当前环境没法内嵌原生对话时）：照新稿居中排标题、副标题、体裁标签，
+       * 下面只留一个新建入口。不做卡片列表。
        */
       welcome: {
         flex: '1 1 auto',
@@ -1808,32 +2117,73 @@ window.__ModuleLoader__.load({
         padding: '24px 24px 32px',
         boxSizing: 'border-box',
       },
-      welcomeStack: {
+      /** 首页内容（笔标 + 标题 + 副标题 + 体裁）。原生首屏与预览都复用这一组。 */
+      homeStack: {
         width: '100%',
         maxWidth: 560,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 12,
+        gap: 10,
         textAlign: 'center',
       },
-      welcomeMark: {
-        color: 'var(--dsw-alias-state-error-primary, #9d2b3d)',
-        display: 'block',
-        lineHeight: 0,
+      homeMark: {
+        width: 40,
+        height: 40,
+        flexShrink: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 12,
+        background: 'var(--dsw-alias-state-business-tertiary, rgba(47,111,235,0.1))',
+        color: 'var(--dsw-alias-state-business-primary, #2f6feb)',
       },
-      welcomeTitle: {
-        margin: 0,
-        fontSize: 26,
-        fontWeight: 500,
-        lineHeight: '32px',
+      homeTitle: {
+        margin: '4px 0 0',
+        fontSize: 24,
+        fontWeight: 600,
+        lineHeight: '34px',
+        letterSpacing: '0.01em',
         color: 'var(--dsw-alias-label-primary, inherit)',
       },
-      welcomeSub: {
+      homeSub: {
         margin: 0,
-        fontSize: 13.5,
+        fontSize: 13,
         lineHeight: 1.7,
-        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+      },
+      homeTags: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: 6,
+        marginTop: 6,
+      },
+      /** 只展示的体裁标签：不做按钮、不加 hover。 */
+      homeTag: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        borderRadius: 999,
+        border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))',
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+        color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+        padding: '2px 10px',
+        fontSize: 11,
+        lineHeight: '18px',
+        whiteSpace: 'nowrap',
+      },
+      /** 空白会话里首页标题/体裁块：参与正常流、摆在原生首屏（工作区行+输入框）上方，
+       *  不再绝对定位盖在整块区域上——那样会和居中的原生 composer 重叠。 */
+      homeOverlay: {
+        flex: '0 0 auto',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '28px 24px 10px',
+        boxSizing: 'border-box',
+        pointerEvents: 'none',
+        textAlign: 'center',
       },
       welcomeActions: {
         display: 'flex',
@@ -1845,26 +2195,14 @@ window.__ModuleLoader__.load({
       },
       welcomeCta: {
         cursor: 'pointer',
-        border: '1px solid var(--dsw-alias-state-error-primary, #9d2b3d)',
-        background: 'var(--dsw-alias-state-error-primary, #9d2b3d)',
+        border: '1px solid var(--dsw-alias-state-business-primary, #2f6feb)',
+        background: 'var(--dsw-alias-state-business-primary, #2f6feb)',
         color: '#fff',
         borderRadius: 10,
         padding: '8px 18px',
         fontSize: 13,
         fontWeight: 600,
         whiteSpace: 'nowrap',
-      },
-      welcomeHint: {
-        margin: 0,
-        fontSize: 11.5,
-        lineHeight: 1.7,
-        color: 'var(--dsw-alias-label-tertiary, rgba(128,128,128,1))',
-      },
-      welcomeCollect: {
-        margin: 0,
-        fontSize: 11,
-        lineHeight: 1.7,
-        color: 'var(--dsw-alias-label-quaternary, rgba(128,128,128,0.8))',
       },
       welcomeFoot: {
         display: 'flex',
@@ -1899,18 +2237,6 @@ window.__ModuleLoader__.load({
         fontSize: 12,
         whiteSpace: 'nowrap',
       },
-      homePrimary: {
-        cursor: 'pointer',
-        border: '1px solid var(--dsw-alias-state-error-primary, #9d2b3d)',
-        background: 'var(--dsw-alias-state-error-primary, #9d2b3d)',
-        color: '#fff',
-        borderRadius: 7,
-        padding: '5px 13px',
-        fontSize: 12,
-        fontWeight: 600,
-        whiteSpace: 'nowrap',
-      },
-      homeNotice: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))' },
       homeError: { fontSize: 11.5, color: 'var(--dsw-alias-state-error-primary, #c0424f)' },
 
       // ── 五步进度条（dock 顶部）──────────────────────────────
@@ -1975,44 +2301,121 @@ window.__ModuleLoader__.load({
         whiteSpace: 'nowrap',
       },
 
-      // ── 右栏三入口 ──────────────────────────────────────
-      // 分段控件：外面一层浅底，选中的那格换成抬起的底色——不拿状态色（红/绿）当页签。
-      entries: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      // ── 右栏：侧边工具轨 + 二级分段菜单 ──────────────────
+      // 像浏览器右侧栏：工具收进左侧一条窄竖轨，右边只展开当前工具的内容；
+      // 每个工具内部再用二级分段菜单一次只显示一个子视图，避免纵向堆得太长。
+      sideShell: {
+        height: '100%',
+        minHeight: 0,
+        display: 'flex',
+        alignItems: 'stretch',
+        fontSize: 12,
+        lineHeight: 1.6,
+        color: 'var(--dsw-alias-label-primary, inherit)',
+      },
+      // 纯图标窄轨（浏览器侧栏风格）：只放图标，名称放 title / aria-label；
+      // 文字只作屏幕阅读器可见（sr-only），不再占用窄轨宽度。
+      sideRail: {
+        flex: '0 0 44px',
+        width: 44,
+        boxSizing: 'border-box',
+        padding: '8px 4px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 6,
+        borderRight: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))',
+        background: 'transparent',
+      },
+      sideRailBtn: (active) => ({
+        position: 'relative',
+        cursor: 'pointer',
+        border: 0,
+        borderRadius: 8,
+        width: 34,
+        height: 34,
+        padding: 0,
+        background: active ? 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.14))' : 'transparent',
+        color: active
+          ? 'var(--dsw-alias-label-primary, inherit)'
+          : 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        font: 'inherit',
+        flexShrink: 0,
+      }),
+      sideRailIcon: {
+        position: 'relative',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 22,
+        height: 22,
+      },
+      sideRailLabel: {
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        padding: 0,
+        margin: -1,
+        overflow: 'hidden',
+        clip: 'rect(0, 0, 0, 0)',
+        whiteSpace: 'nowrap',
+        border: 0,
+      },
+      sideRailBadge: {
+        position: 'absolute',
+        top: -4,
+        right: -5,
+        minWidth: 13,
+        height: 13,
+        padding: '0 2px',
+        boxSizing: 'border-box',
+        borderRadius: 999,
+        background: 'var(--dsw-alias-state-warn-primary, #b07a1e)',
+        color: '#fff',
+        fontSize: 9,
+        lineHeight: '13px',
+        fontWeight: 600,
+        textAlign: 'center',
+      },
+      sideMain: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        padding: '10px 12px 0',
+        boxSizing: 'border-box',
+      },
+      subTabs: {
+        display: 'flex',
         gap: 2,
         padding: 3,
-        marginBottom: 10,
         borderRadius: 'var(--dsw-radius-md, 8px)',
         background: 'var(--dsw-alias-fill-l2, rgba(128,128,128,0.08))',
       },
-      entry: (active, disabled) => ({
-        cursor: disabled ? 'not-allowed' : 'pointer',
+      subTab: (active) => ({
+        flex: '1 1 0',
+        minWidth: 0,
+        cursor: 'pointer',
         border: 0,
+        borderRadius: 'var(--dsw-radius-sm, 6px)',
+        padding: '3px 6px',
+        font: 'inherit',
+        fontSize: 11.5,
+        lineHeight: '18px',
+        fontWeight: active ? 600 : 400,
         background: active ? 'var(--dsw-alias-bg-layer-1, rgba(255,255,255,0.9))' : 'transparent',
         color: active
           ? 'var(--dsw-alias-label-primary, inherit)'
           : 'var(--dsw-alias-label-secondary, rgba(128,128,128,1))',
-        borderRadius: 'var(--dsw-radius-sm, 6px)',
-        padding: '3px 4px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 3,
-        textAlign: 'center',
-        opacity: disabled ? 0.5 : 1,
-        minWidth: 0,
-        fontSize: 11.5,
-        lineHeight: '18px',
-        fontWeight: active ? 500 : 400,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
       }),
-      entryName: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-      entryCount: {
-        flexShrink: 0,
-        fontSize: 11,
-        color: 'var(--dsw-alias-state-warn-primary, #b07a1e)',
-      },
-      entrySub: { display: 'none' },
 
       // ── 素材引用 chip + 上拉框 ───────────────────────────
       citeChip: (warn) => ({
@@ -2193,6 +2596,7 @@ window.__ModuleLoader__.load({
     }
 
     function MaterialsPane({ state, t }) {
+      // 每条素材都是一个链接：点开在浏览器新标签查看本地素材正文（Host 的 /materials/document 路由）。
       const materials = Array.isArray(state.materials) ? state.materials : []
       const onboard = state.onboarding && state.onboarding.isEmpty ? state.onboarding : null
       // 素材行的两个枚举（approval_status / method id）不上屏：状态翻成中文，
@@ -2214,7 +2618,15 @@ window.__ModuleLoader__.load({
       }
       return h('div', { style: S.pane }, [
         onboard ? h(OnboardingBlock, { key: 'onboard', onboard, t }) : null,
-        ...materials.map(material => h('div', { key: material.id, style: S.row }, [
+        ...materials.map(material => h('a', {
+          key: material.id,
+          href: materialDocumentUrl(material.id),
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          title: t('kbOpenMaterial'),
+          style: S.materialLink,
+          'data-material-link': material.id,
+        }, [
           h('span', { key: 'id', style: S.badge }, material.id),
           h('div', { key: 'body', style: S.grow }, [
             h('div', { key: 't', style: { fontWeight: 500 } }, material.title),
@@ -2227,7 +2639,19 @@ window.__ModuleLoader__.load({
           statusText(material.status)
             ? h('span', { key: 's', style: S.chip }, statusText(material.status))
             : null,
+          h('span', { key: 'open', style: S.materialOpen, 'aria-hidden': 'true' }, '↗'),
         ])),
+      ])
+    }
+
+    /** 共享知识库：接口未接入前只占位，不伪造内容；后续由 Agent 在写作时调用检索。 */
+    function SharedKbPlaceholder({ t }) {
+      return h('div', { style: S.kbShared, 'data-kb-shared': '' }, [
+        h('div', { key: 'head', style: S.kbSharedHead }, [
+          h('span', { key: 't', style: S.kbSharedTitle }, t('kbSharedTitle')),
+          h('span', { key: 's', style: S.chip }, t('kbSharedPending')),
+        ]),
+        h('div', { key: 'hint', style: S.verifyLabel }, t('kbSharedHint')),
       ])
     }
 
@@ -2243,6 +2667,7 @@ window.__ModuleLoader__.load({
       const [lines, setLines] = useState([])
       // 预览与单测里直接把「粘贴正文」摊开；平时默认收起，不占知识库的地方。
       const [pasteOpen, setPasteOpen] = useState(initialPaste === true)
+      const [dragActive, setDragActive] = useState(false)
       const [title, setTitle] = useState('')
       const [text, setText] = useState('')
       const [saving, setSaving] = useState(false)
@@ -2320,15 +2745,54 @@ window.__ModuleLoader__.load({
       }
 
       return h('div', { style: S.kbUpload, 'data-kb-upload': '' }, [
+        h('div', {
+          key: 'drop',
+          role: 'button',
+          tabIndex: 0,
+          style: S.kbDrop(dragActive),
+          'data-kb-dropzone': '',
+          'data-kb-pick': '',
+          'aria-disabled': busy,
+          onClick: pick,
+          onKeyDown: (event) => {
+            if (event && (event.key === 'Enter' || event.key === ' ')) {
+              if (event.preventDefault) event.preventDefault()
+              pick()
+            }
+          },
+          onDragOver: (event) => {
+            if (event && event.preventDefault) event.preventDefault()
+            if (!dragActive) setDragActive(true)
+          },
+          onDragLeave: (event) => {
+            if (event && event.preventDefault) event.preventDefault()
+            setDragActive(false)
+          },
+          onDrop: (event) => {
+            if (event && event.preventDefault) event.preventDefault()
+            setDragActive(false)
+            const files = event && event.dataTransfer ? event.dataTransfer.files : null
+            if (files && files.length > 0) uploadFiles(files)
+          },
+        }, [
+          h('span', { key: 'icon', style: S.kbDropIcon }, '＋'),
+          h('span', { key: 'title', style: S.kbDropTitle }, busy ? t('kbImporting') : t('kbDropTitle')),
+          h('span', { key: 'sub', style: S.kbDropSub }, t('kbDropSub')),
+        ]),
+        h('input', {
+          key: 'file',
+          type: 'file',
+          multiple: true,
+          accept: '.docx,.md,.markdown,.txt',
+          ref: fileInput,
+          style: { display: 'none' },
+          'data-kb-file': '',
+          onChange: event => {
+            const files = event && event.target ? event.target.files : null
+            if (files) uploadFiles(files)
+          },
+        }),
         h('div', { key: 'bar', style: S.kbUploadBar }, [
-          h('button', {
-            key: 'pick',
-            type: 'button',
-            style: S.dockToggle,
-            disabled: busy,
-            'data-kb-pick': '',
-            onClick: pick,
-          }, busy ? t('kbImporting') : t('kbUpload')),
           h('button', {
             key: 'paste',
             type: 'button',
@@ -2336,19 +2800,7 @@ window.__ModuleLoader__.load({
             'data-kb-paste': '',
             onClick: () => setPasteOpen(open => !open),
           }, pasteOpen ? t('kbPasteClose') : t('kbPaste')),
-          h('input', {
-            key: 'file',
-            type: 'file',
-            multiple: true,
-            accept: '.docx,.md,.markdown,.txt',
-            ref: fileInput,
-            style: { display: 'none' },
-            'data-kb-file': '',
-            onChange: event => {
-              const files = event && event.target ? event.target.files : null
-              if (files) uploadFiles(files)
-            },
-          }),
+          h('span', { key: 'hint', style: S.verifyLabel }, t('kbUploadHint')),
         ]),
         pasteOpen
           ? h('div', { key: 'form', style: S.kbForm }, [
@@ -2382,7 +2834,6 @@ window.__ModuleLoader__.load({
             ]),
           ])
           : null,
-        h('div', { key: 'hint', style: S.verifyLabel }, t('kbUploadHint')),
         lines.length > 0
           ? h('div', { key: 'lines', style: S.kbLines }, lines.map((line, index) => h('div', {
             key: `${index}-${line.tone}`,
@@ -2391,6 +2842,617 @@ window.__ModuleLoader__.load({
           }, line.text)))
           : null,
       ])
+    }
+
+    const WORD_FORMAT_KEY = 'ecnu-writing-workbench:word-format'
+    const WORD_FONT_OPTIONS = [
+      { value: '宋体', label: '宋体' },
+      { value: '仿宋', label: '仿宋' },
+      { value: '黑体', label: '黑体' },
+      { value: '楷体', label: '楷体' },
+      { value: '微软雅黑', label: '微软雅黑' },
+    ]
+    const WORD_SIZE_OPTIONS = [
+      { value: '10.5', label: '五号（10.5 磅）' },
+      { value: '12', label: '小四（12 磅）' },
+      { value: '14', label: '四号（14 磅）' },
+      { value: '15', label: '小三（15 磅）' },
+      { value: '16', label: '三号（16 磅）' },
+      { value: '22', label: '二号（22 磅）' },
+    ]
+    const WORD_LINE_OPTIONS = [
+      { value: '1', label: '单倍' },
+      { value: '1.15', label: '1.15 倍' },
+      { value: '1.5', label: '1.5 倍' },
+      { value: '2', label: '2 倍' },
+      { value: '22pt', label: '固定值 22 磅' },
+    ]
+    const WORD_MARGIN_OPTIONS = [
+      { value: 'normal', label: '普通' },
+      { value: 'narrow', label: '窄' },
+      { value: 'moderate', label: '适中' },
+      { value: 'wide', label: '宽' },
+    ]
+    const WORD_FORMAT_DEFAULT = {
+      font: '宋体',
+      size: '12',
+      lineHeight: '1.5',
+      margin: 'normal',
+      h1: { font: '黑体', size: '16' },
+      h2: { font: '黑体', size: '14' },
+    }
+
+    function defaultWordFormat() {
+      return {
+        font: WORD_FORMAT_DEFAULT.font,
+        size: WORD_FORMAT_DEFAULT.size,
+        lineHeight: WORD_FORMAT_DEFAULT.lineHeight,
+        margin: WORD_FORMAT_DEFAULT.margin,
+        h1: { ...WORD_FORMAT_DEFAULT.h1 },
+        h2: { ...WORD_FORMAT_DEFAULT.h2 },
+      }
+    }
+
+    function normalizeWordFont(raw) {
+      const s = String(raw || '').toLowerCase()
+      if (s === '') return ''
+      if (s.indexOf('微软雅黑') >= 0 || s.indexOf('yahei') >= 0) return '微软雅黑'
+      if (s.indexOf('仿宋') >= 0 || s.indexOf('fangsong') >= 0) return '仿宋'
+      if (s.indexOf('黑体') >= 0 || s.indexOf('simhei') >= 0) return '黑体'
+      if (s.indexOf('楷体') >= 0 || s.indexOf('kaiti') >= 0) return '楷体'
+      if (s.indexOf('宋体') >= 0 || s.indexOf('simsun') >= 0 || s.indexOf('song') >= 0) return '宋体'
+      return ''
+    }
+
+    function nearestWordOption(options, number, fallback) {
+      if (!Number.isFinite(number)) return fallback
+      let best = fallback
+      let bestDiff = Infinity
+      for (const option of options) {
+        const value = Number(option.value)
+        if (!Number.isFinite(value)) continue
+        const diff = Math.abs(value - number)
+        if (diff < bestDiff) {
+          bestDiff = diff
+          best = option.value
+        }
+      }
+      return best
+    }
+
+    function validWordFormat(parsed) {
+      const base = defaultWordFormat()
+      if (!parsed || typeof parsed !== 'object') return base
+      const pick = (options, value, fallback) => (options.some(option => option.value === value) ? value : fallback)
+      const heading = (raw, fallback) => ({
+        font: pick(WORD_FONT_OPTIONS, raw && raw.font, fallback.font),
+        size: pick(WORD_SIZE_OPTIONS, raw && raw.size, fallback.size),
+      })
+      return {
+        font: pick(WORD_FONT_OPTIONS, parsed.font, base.font),
+        size: pick(WORD_SIZE_OPTIONS, parsed.size, base.size),
+        lineHeight: pick(WORD_LINE_OPTIONS, parsed.lineHeight, base.lineHeight),
+        margin: pick(WORD_MARGIN_OPTIONS, parsed.margin, base.margin),
+        h1: heading(parsed.h1, base.h1),
+        h2: heading(parsed.h2, base.h2),
+      }
+    }
+
+    function loadWordFormat() {
+      try {
+        const raw = window.localStorage.getItem(WORD_FORMAT_KEY)
+        const parsed = raw ? JSON.parse(raw) : null
+        return validWordFormat(parsed)
+      } catch {
+        return defaultWordFormat()
+      }
+    }
+
+    // ── 文档格式识别（Word 导出格式卡片用）──────────────────────────
+    // .docx 在浏览器本地纯 JS 解析（ZIP + OOXML，无依赖）；.doc / .pdf 只做字体名嗅探，
+    // 其余字段明确提示人工确认，不假装能精确识别。
+
+    const WORD_FONT_PROBES = [
+      '微软雅黑', 'Microsoft YaHei', 'MicrosoftYaHei', '仿宋_GB2312', '仿宋', 'FangSong_GB2312', 'FangSong', 'FZFS',
+      '黑体', 'SimHei', '楷体_GB2312', '楷体', 'KaiTi_GB2312', 'KaiTi', '宋体', 'SimSun', 'NSimSun', 'FZShuSong',
+    ]
+
+    function docxLocal(el, name) {
+      if (!el) return null
+      const list = el.children || []
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].localName === name) return list[i]
+      }
+      return null
+    }
+
+    function docxLocals(el, name) {
+      const out = []
+      const list = el ? (el.children || []) : []
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].localName === name) out.push(list[i])
+      }
+      return out
+    }
+
+    function docxAttr(el, name) {
+      if (!el) return null
+      const direct = el.getAttribute(name)
+      if (direct !== null && direct !== undefined) return direct
+      const local = name.indexOf(':') >= 0 ? name.slice(name.indexOf(':') + 1) : name
+      const ns = el.getAttributeNS ? el.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', local) : null
+      if (ns !== null && ns !== undefined) return ns
+      return el.getAttribute(local)
+    }
+
+    function docxRPrFont(rPr) {
+      const fonts = rPr ? docxLocal(rPr, 'rFonts') : null
+      if (!fonts) return ''
+      return normalizeWordFont(docxAttr(fonts, 'w:eastAsia') || docxAttr(fonts, 'w:ascii') || docxAttr(fonts, 'w:hAnsi') || '')
+    }
+
+    function docxRPrSize(rPr) {
+      const sz = rPr ? docxLocal(rPr, 'sz') : null
+      const val = sz ? Number(docxAttr(sz, 'w:val')) : NaN
+      return Number.isFinite(val) && val > 0 ? val / 2 : null
+    }
+
+    function parseDocxStyles(xml) {
+      const map = new Map()
+      if (!xml) return map
+      let doc
+      try {
+        doc = new DOMParser().parseFromString(xml, 'application/xml')
+      } catch {
+        return map
+      }
+      const styles = doc.getElementsByTagNameNS('*', 'style')
+      for (let i = 0; i < styles.length; i += 1) {
+        const el = styles[i]
+        const id = docxAttr(el, 'w:styleId')
+        if (!id) continue
+        const nameEl = docxLocal(el, 'name')
+        const basedEl = docxLocal(el, 'basedOn')
+        const pPr = docxLocal(el, 'pPr')
+        const rPr = docxLocal(el, 'rPr')
+        const outlineEl = pPr ? docxLocal(pPr, 'outlineLvl') : null
+        const outlineVal = outlineEl ? Number(docxAttr(outlineEl, 'w:val')) : NaN
+        map.set(id, {
+          name: nameEl ? String(docxAttr(nameEl, 'w:val') || '') : '',
+          basedOn: basedEl ? String(docxAttr(basedEl, 'w:val') || '') : '',
+          font: docxRPrFont(rPr),
+          size: docxRPrSize(rPr),
+          outline: Number.isFinite(outlineVal) ? outlineVal : null,
+        })
+      }
+      return map
+    }
+
+    function resolveDocxStyle(styles, id) {
+      let font = ''
+      let size = null
+      let outline = null
+      let name = ''
+      let current = id
+      let guard = 0
+      while (current && styles.has(current) && guard < 8) {
+        const style = styles.get(current)
+        if (guard === 0) name = style.name
+        if (!font && style.font) font = style.font
+        if (size === null && style.size !== null) size = style.size
+        if (outline === null && style.outline !== null) outline = style.outline
+        current = style.basedOn
+        guard += 1
+      }
+      return { font, size, outline, name }
+    }
+
+    function parseDocxFormat(documentXml, stylesXml) {
+      const styles = parseDocxStyles(stylesXml)
+      const doc = new DOMParser().parseFromString(documentXml, 'application/xml')
+      const body = doc.getElementsByTagNameNS('*', 'body')[0]
+      if (!body) throw new Error('docx-no-body')
+      const defaultsEl = doc.getElementsByTagNameNS('*', 'rPrDefault')[0]
+      const defaultsRPr = defaultsEl ? docxLocal(defaultsEl, 'rPr') : null
+      const defaults = { font: docxRPrFont(defaultsRPr) || '宋体', size: docxRPrSize(defaultsRPr) || 12 }
+      const paras = docxLocals(body, 'p')
+      const bodyWeights = new Map()
+      const headingSeen = { 1: null, 2: null }
+      let bodySpacing = null
+
+      for (const p of paras) {
+        const runs = docxLocals(p, 'r')
+        let text = ''
+        let runFont = ''
+        let runSize = null
+        for (const run of runs) {
+          const texts = docxLocals(run, 't')
+          let joined = ''
+          for (const tNode of texts) joined += (tNode.textContent || '')
+          if (joined.trim() === '') continue
+          text += joined
+          if (!runFont) runFont = docxRPrFont(docxLocal(run, 'rPr'))
+          if (runSize === null) runSize = docxRPrSize(docxLocal(run, 'rPr'))
+        }
+        if (text.trim() === '') continue
+        const pPr = docxLocal(p, 'pPr')
+        const pRPr = docxLocal(p, 'rPr')
+        const pStyleEl = pPr ? docxLocal(pPr, 'pStyle') : null
+        const styleId = pStyleEl ? String(docxAttr(pStyleEl, 'w:val') || '') : ''
+        const resolved = resolveDocxStyle(styles, styleId)
+        const paraFont = runFont || docxRPrFont(pRPr) || resolved.font || defaults.font
+        const paraSize = runSize !== null ? runSize : (docxRPrSize(pRPr) || resolved.size || defaults.size)
+        const outlineEl = pPr ? docxLocal(pPr, 'outlineLvl') : null
+        const outlineVal = outlineEl ? Number(docxAttr(outlineEl, 'w:val')) : NaN
+        const styleName = resolved.name || ''
+        let level = 0
+        if (/heading\s*1\b|标题\s*1\b/i.test(styleName) || styleId.toLowerCase() === 'heading1') level = 1
+        else if (/heading\s*2\b|标题\s*2\b/i.test(styleName) || styleId.toLowerCase() === 'heading2') level = 2
+        else if (Number.isFinite(outlineVal) && outlineVal === 0) level = 1
+        else if (Number.isFinite(outlineVal) && outlineVal === 1) level = 2
+        else if (resolved.outline === 0) level = 1
+        else if (resolved.outline === 1) level = 2
+        if (level === 1 || level === 2) {
+          if (!headingSeen[level]) headingSeen[level] = { font: paraFont, size: paraSize }
+          continue
+        }
+        const key = paraFont + '|' + paraSize
+        const prev = bodyWeights.get(key)
+        bodyWeights.set(key, { weight: (prev ? prev.weight : 0) + text.length, font: paraFont, size: paraSize })
+        if (!bodySpacing && pPr) {
+          const spacing = docxLocal(pPr, 'spacing')
+          if (spacing) {
+            const line = Number(docxAttr(spacing, 'w:line'))
+            if (Number.isFinite(line) && line > 0) bodySpacing = { line, rule: String(docxAttr(spacing, 'w:lineRule') || 'auto') }
+          }
+        }
+      }
+
+      let dominant = { font: defaults.font, size: defaults.size }
+      let maxWeight = 0
+      bodyWeights.forEach((entry) => {
+        if (entry.weight > maxWeight) {
+          maxWeight = entry.weight
+          dominant = { font: entry.font, size: entry.size }
+        }
+      })
+
+      let lineHeight = '1.5'
+      if (bodySpacing) {
+        if (bodySpacing.rule === 'auto') lineHeight = nearestWordOption(WORD_LINE_OPTIONS.slice(0, 4), bodySpacing.line / 240, '1.5')
+        else lineHeight = '22pt'
+      }
+
+      let margin = 'normal'
+      const sectPr = docxLocals(body, 'sectPr').slice(-1)[0] || null
+      const pgMar = sectPr ? docxLocal(sectPr, 'pgMar') : null
+      if (pgMar) {
+        const twips = ['w:top', 'w:bottom', 'w:left', 'w:right'].map(name => Number(docxAttr(pgMar, name)))
+        if (twips.every(value => Number.isFinite(value) && value > 0)) {
+          const vertical = ((twips[0] + twips[1]) / 2) * 2.54 / 1440
+          const horizontal = ((twips[2] + twips[3]) / 2) * 2.54 / 1440
+          const presets = [
+            { id: 'normal', v: 2.54, h: 2.54 },
+            { id: 'narrow', v: 1.27, h: 1.27 },
+            { id: 'moderate', v: 2.54, h: 1.91 },
+            { id: 'wide', v: 2.54, h: 5.08 },
+          ]
+          let best = 'normal'
+          let bestDiff = Infinity
+          for (const preset of presets) {
+            const diff = Math.abs(vertical - preset.v) + Math.abs(horizontal - preset.h)
+            if (diff < bestDiff) {
+              bestDiff = diff
+              best = preset.id
+            }
+          }
+          margin = best
+        }
+      }
+
+      const h1 = headingSeen[1]
+        ? { font: headingSeen[1].font || dominant.font, size: nearestWordOption(WORD_SIZE_OPTIONS, headingSeen[1].size, '16') }
+        : null
+      const h2 = headingSeen[2]
+        ? { font: headingSeen[2].font || dominant.font, size: nearestWordOption(WORD_SIZE_OPTIONS, headingSeen[2].size, '14') }
+        : null
+      const fields = {
+        font: dominant.font,
+        size: nearestWordOption(WORD_SIZE_OPTIONS, dominant.size, '12'),
+        lineHeight,
+        margin,
+      }
+      if (h1) fields.h1 = h1
+      if (h2) fields.h2 = h2
+      return { fields, foundHeadings: { h1: Boolean(h1), h2: Boolean(h2) } }
+    }
+
+    async function readDocxXml(file) {
+      const buffer = await file.arrayBuffer()
+      const bytes = new Uint8Array(buffer)
+      const view = new DataView(buffer)
+      let eocd = -1
+      const lowest = Math.max(0, bytes.length - 66000)
+      for (let i = bytes.length - 22; i >= lowest; i -= 1) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocd = i
+          break
+        }
+      }
+      if (eocd < 0) throw new Error('not-docx')
+      const count = view.getUint16(eocd + 10, true)
+      const centralOffset = view.getUint32(eocd + 16, true)
+      const decoder = new TextDecoder('utf-8')
+      const wanted = {}
+      let cursor = centralOffset
+      for (let i = 0; i < count; i += 1) {
+        if (view.getUint32(cursor, true) !== 0x02014b50) break
+        const method = view.getUint16(cursor + 10, true)
+        const compressedSize = view.getUint32(cursor + 20, true)
+        const nameLen = view.getUint16(cursor + 28, true)
+        const extraLen = view.getUint16(cursor + 30, true)
+        const commentLen = view.getUint16(cursor + 32, true)
+        const localOffset = view.getUint32(cursor + 42, true)
+        const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLen))
+        if (name === 'word/document.xml' || name === 'word/styles.xml') {
+          const lNameLen = view.getUint16(localOffset + 26, true)
+          const lExtraLen = view.getUint16(localOffset + 28, true)
+          const start = localOffset + 30 + lNameLen + lExtraLen
+          const data = bytes.subarray(start, start + compressedSize)
+          let raw
+          if (method === 0) raw = data
+          else if (method === 8) {
+            if (typeof DecompressionStream !== 'function') throw new Error('no-inflate')
+            const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+            raw = new Uint8Array(await new Response(stream).arrayBuffer())
+          } else throw new Error('zip-method')
+          wanted[name] = decoder.decode(raw)
+        }
+        cursor += 46 + nameLen + extraLen + commentLen
+      }
+      if (!wanted['word/document.xml']) throw new Error('docx-no-document')
+      return wanted
+    }
+
+    function sniffWordFont(bytes) {
+      const utf16 = new TextDecoder('utf-16le', { fatal: false }).decode(bytes)
+      const latin = new TextDecoder('windows-1252', { fatal: false }).decode(bytes)
+      for (const probe of WORD_FONT_PROBES) {
+        if (utf16.indexOf(probe) >= 0 || latin.indexOf(probe) >= 0) {
+          const font = normalizeWordFont(probe)
+          if (font) return font
+        }
+      }
+      return ''
+    }
+
+    async function recognizeWordDocument(file) {
+      const name = String(file && file.name ? file.name : '')
+      const match = /\.([a-z0-9]+)$/i.exec(name)
+      const ext = match ? match[1].toLowerCase() : ''
+      if (ext === 'docx') {
+        const parts = await readDocxXml(file)
+        const parsed = parseDocxFormat(parts['word/document.xml'], parts['word/styles.xml'] || '')
+        return { kind: 'docx', fields: parsed.fields, foundHeadings: parsed.foundHeadings }
+      }
+      if (ext === 'doc' || ext === 'pdf') {
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        return { kind: ext, font: sniffWordFont(bytes) }
+      }
+      throw new Error('unsupported-type')
+    }
+
+    /**
+     * 个性化页里的「Word 导出格式」卡片：导入 .docx（或 .doc / .pdf）自动识别格式，
+     * 也可手动设置正文字体 / 字号 / 行距 / 页边距与一级、二级标题格式。
+     * 先存本机设置，导出模块接入后按这份格式排版；不预设任何公文规范。
+     */
+    function WordFormatCard({ t }) {
+      const [format, setFormat] = useState(() => loadWordFormat())
+      const [dirty, setDirty] = useState(false)
+      const [saved, setSaved] = useState(false)
+      const [importing, setImporting] = useState(false)
+      const [importDrag, setImportDrag] = useState(false)
+      const [importNote, setImportNote] = useState(null)
+      const importInput = useRef(null)
+
+      const update = (field, value) => {
+        setFormat((prev) => {
+          if (field === 'h1.font' || field === 'h1.size') return { ...prev, h1: { ...prev.h1, [field.slice(3)]: value } }
+          if (field === 'h2.font' || field === 'h2.size') return { ...prev, h2: { ...prev.h2, [field.slice(3)]: value } }
+          return { ...prev, [field]: value }
+        })
+        setDirty(true)
+        setSaved(false)
+      }
+      const saveFormat = () => {
+        try {
+          window.localStorage.setItem(WORD_FORMAT_KEY, JSON.stringify(format))
+        } catch {
+          /* 无存储权限时只影响下次打开是否记得这份格式。 */
+        }
+        setDirty(false)
+        setSaved(true)
+      }
+      const resetFormat = () => {
+        setFormat(defaultWordFormat())
+        setDirty(true)
+        setSaved(false)
+        setImportNote(null)
+      }
+      const applyRecognized = (fields) => {
+        if (!fields) return
+        setFormat((prev) => ({
+          ...prev,
+          ...(fields.font ? { font: fields.font } : {}),
+          ...(fields.size ? { size: fields.size } : {}),
+          ...(fields.lineHeight ? { lineHeight: fields.lineHeight } : {}),
+          ...(fields.margin ? { margin: fields.margin } : {}),
+          ...(fields.h1 ? { h1: { ...prev.h1, ...fields.h1 } } : {}),
+          ...(fields.h2 ? { h2: { ...prev.h2, ...fields.h2 } } : {}),
+        }))
+        if (fields.font || fields.size || fields.lineHeight || fields.margin || fields.h1 || fields.h2) {
+          setDirty(true)
+          setSaved(false)
+        }
+      }
+      const importFiles = async (fileList) => {
+        const file = Array.from(fileList || [])[0]
+        if (!file || importing) return
+        setImporting(true)
+        setImportNote(null)
+        try {
+          const result = await recognizeWordDocument(file)
+          if (result.kind === 'docx') {
+            applyRecognized(result.fields)
+            const missing = []
+            if (!result.foundHeadings.h1) missing.push(t('prefWordH1'))
+            if (!result.foundHeadings.h2) missing.push(t('prefWordH2'))
+            const suffix = missing.length > 0
+              ? '（' + t('prefWordImportHeadingMissing').replace('{levels}', missing.join('、')) + '）'
+              : ''
+            setImportNote({ tone: missing.length > 0 ? 'warn' : 'ok', text: t('prefWordImportOk') + suffix })
+          } else if (result.font) {
+            applyRecognized({ font: result.font })
+            setImportNote({ tone: 'warn', text: t('prefWordImportPartial').replace('{font}', result.font) })
+          } else {
+            setImportNote({ tone: 'warn', text: t('prefWordImportNoFont') })
+          }
+        } catch (error) {
+          const code = error && error.message ? error.message : ''
+          const text = code === 'unsupported-type' ? t('prefWordImportUnsupported') : t('prefWordImportFailed')
+          setImportNote({ tone: 'err', text })
+        } finally {
+          setImporting(false)
+        }
+      }
+      const pickImport = () => {
+        if (importing) return
+        const input = importInput.current
+        if (!input || typeof input.click !== 'function') return
+        try {
+          input.click()
+        } catch {
+          setImportNote({ tone: 'err', text: t('prefWordImportFailed') })
+        }
+      }
+      const fieldValue = (field) => {
+        if (field === 'h1.font' || field === 'h1.size') return format.h1[field.slice(3)]
+        if (field === 'h2.font' || field === 'h2.size') return format.h2[field.slice(3)]
+        return format[field]
+      }
+      const selectEl = (key, field, options, label) => h('select', {
+        key,
+        style: S.prefWordSelect,
+        value: fieldValue(field),
+        'data-word-field': field,
+        'aria-label': label,
+        onChange: event => update(field, event && event.target ? event.target.value : fieldValue(field)),
+      }, options.map(option => h('option', { key: option.value, value: option.value }, option.label)))
+      const selectRow = (key, labelKey, field, options) => h('label', { key, style: S.prefWordRow }, [
+        h('span', { key: 'l', style: S.prefWordLabel }, t(labelKey)),
+        selectEl('s', field, options, t(labelKey)),
+      ])
+      const headingRow = (key, labelKey, prefix) => h('div', { key, style: S.prefWordRow }, [
+        h('span', { key: 'l', style: S.prefWordLabel }, t(labelKey)),
+        h('div', { key: 'pair', style: S.prefWordPair }, [
+          selectEl('font', prefix + '.font', WORD_FONT_OPTIONS, t(labelKey) + ' ' + t('prefWordFont')),
+          selectEl('size', prefix + '.size', WORD_SIZE_OPTIONS, t(labelKey) + ' ' + t('prefWordSize')),
+        ]),
+      ])
+      const state = saved ? 'saved' : dirty ? 'dirty' : 'idle'
+
+      return h('section', { style: S.prefCard, 'data-word-format': '' }, [
+        h('div', { key: 'body', style: S.prefCardPad }, [
+          h('div', { key: 'hint', style: S.verifyLabel }, t('prefWordHint')),
+            h('div', {
+              key: 'import',
+              role: 'button',
+              tabIndex: 0,
+              style: S.prefWordImport(importDrag),
+              'data-word-import': '',
+              onClick: pickImport,
+              onKeyDown: (event) => {
+                if (event && (event.key === 'Enter' || event.key === ' ')) {
+                  if (event.preventDefault) event.preventDefault()
+                  pickImport()
+                }
+              },
+              onDragOver: (event) => {
+                if (event && event.preventDefault) event.preventDefault()
+                if (!importDrag) setImportDrag(true)
+              },
+              onDragLeave: (event) => {
+                if (event && event.preventDefault) event.preventDefault()
+                setImportDrag(false)
+              },
+              onDrop: (event) => {
+                if (event && event.preventDefault) event.preventDefault()
+                setImportDrag(false)
+                const files = event && event.dataTransfer ? event.dataTransfer.files : null
+                if (files && files.length > 0) importFiles(files)
+              },
+            }, [
+              h('span', { key: 't', style: S.prefWordImportTitle }, importing ? t('prefWordImporting') : t('prefWordImportTitle')),
+              h('span', { key: 'h', style: S.prefWordImportHint }, t('prefWordImportHint')),
+            ]),
+            h('input', {
+              key: 'file',
+              type: 'file',
+              accept: '.docx,.doc,.pdf',
+              ref: importInput,
+              style: { display: 'none' },
+              'data-word-import-file': '',
+              onChange: (event) => {
+                const files = event && event.target ? event.target.files : null
+                if (files) importFiles(files)
+              },
+            }),
+            importNote
+              ? h('div', {
+                key: 'note',
+                style: S.prefWordImportNote(importNote.tone),
+                'data-word-import-note': importNote.tone,
+              }, importNote.text)
+              : null,
+            h('div', { key: 'manual', style: S.verifyLabel }, t('prefWordManual')),
+            selectRow('font', 'prefWordFont', 'font', WORD_FONT_OPTIONS),
+            selectRow('size', 'prefWordSize', 'size', WORD_SIZE_OPTIONS),
+            selectRow('line', 'prefWordLine', 'lineHeight', WORD_LINE_OPTIONS),
+            selectRow('margin', 'prefWordMargin', 'margin', WORD_MARGIN_OPTIONS),
+            h('div', { key: 'headingsTitle', style: S.prefWordSubTitle }, t('prefWordHeadings')),
+            headingRow('h1', 'prefWordH1', 'h1'),
+            headingRow('h2', 'prefWordH2', 'h2'),
+            h('div', { key: 'actions', style: S.kbUploadBar }, [
+              h('button', {
+                key: 'save',
+                type: 'button',
+                style: S.dockToggle,
+                'data-word-save': '',
+                onClick: saveFormat,
+              }, t('prefWordSave')),
+              h('button', {
+                key: 'reset',
+                type: 'button',
+                style: S.dockToggle,
+                'data-word-reset': '',
+                onClick: resetFormat,
+              }, t('prefWordReset')),
+              h('span', { key: 'g', style: S.grow }),
+              h('span', { key: 'st', style: S.verifyLabel, 'data-word-state': state },
+                saved ? t('prefWordSaved') : dirty ? t('prefWordDirty') : ''),
+            ]),
+        ]),
+      ])
+    }
+
+    /**
+     * 素材库里的文件在不同用户机器上的绝对路径各不相同（Windows / macOS / 文档目录重定向），
+     * 界面只展示库内相对位置（如 runtime/preferences.md），完整路径放进 title。
+     */
+    function relativeLibraryPath(fullPath) {
+      const parts = String(fullPath || '').split(/[\\/]+/).filter(Boolean)
+      return parts.slice(-2).join('/')
     }
 
     /**
@@ -2450,46 +3512,49 @@ window.__ModuleLoader__.load({
         }
       }
 
-      return h('div', { style: S.prefBody, 'data-pref-body': '' }, [
-        h('div', { key: 'hint', style: S.verifyLabel }, t('prefHint')),
-        h('textarea', {
-          key: 'text',
-          value: text,
-          placeholder: t('prefPlaceholder'),
-          style: S.prefTextarea,
-          'data-pref-input': '',
-          onChange: event => setText(event && event.target ? event.target.value : ''),
-        }),
-        h('div', { key: 'row', style: S.kbUploadBar }, [
-          h('button', {
-            key: 'save',
-            type: 'button',
-            style: S.dockToggle,
-            disabled: busy,
-            'data-pref-save': '',
-            onClick: () => save(text),
-          }, busy ? t('prefSaving') : t('prefSave')),
-          h('button', {
-            key: 'clear',
-            type: 'button',
-            style: S.dockToggle,
-            disabled: busy,
-            'data-pref-clear': '',
-            onClick: () => save(''),
-          }, t('prefClear')),
-          h('span', { key: 'g', style: S.grow }),
-          h('span', {
-            key: 'st',
-            style: S.verifyLabel,
-            'data-pref-state': error ? 'error' : saved ? 'saved' : loaded ? 'idle' : 'loading',
-          }, error || saved || (loaded ? `${text.length} ${t('prefChars')}` : t('prefLoading'))),
+      const relativeWhere = relativeLibraryPath(where)
+      return h('section', { style: S.prefCard, 'data-pref-card': 'style' }, [
+        h('div', { key: 'body', style: S.prefCardPad, 'data-pref-body': '' }, [
+            h('div', { key: 'hint', style: S.verifyLabel }, t('prefHint')),
+            h('textarea', {
+              key: 'text',
+              value: text,
+              placeholder: t('prefPlaceholder'),
+              style: S.prefTextarea,
+              'data-pref-input': '',
+              onChange: event => setText(event && event.target ? event.target.value : ''),
+            }),
+            h('div', { key: 'row', style: S.kbUploadBar }, [
+              h('button', {
+                key: 'save',
+                type: 'button',
+                style: S.dockToggle,
+                disabled: busy,
+                'data-pref-save': '',
+                onClick: () => save(text),
+              }, busy ? t('prefSaving') : t('prefSave')),
+              h('button', {
+                key: 'clear',
+                type: 'button',
+                style: S.dockToggle,
+                disabled: busy,
+                'data-pref-clear': '',
+                onClick: () => save(''),
+              }, t('prefClear')),
+              h('span', { key: 'g', style: S.grow }),
+              h('span', {
+                key: 'st',
+                style: S.verifyLabel,
+                'data-pref-state': error ? 'error' : saved ? 'saved' : loaded ? 'idle' : 'loading',
+              }, error || saved || (loaded ? text.length + ' ' + t('prefChars') : t('prefLoading'))),
+            ]),
+            where !== ''
+              ? h('div', { key: 'where', style: S.verifyLabel, title: where, 'data-pref-where': '' }, t('prefWhere') + ' ' + relativeWhere)
+              : null,
+            updatedAt !== null
+              ? h('div', { key: 'when', style: S.verifyLabel }, t('prefUpdatedAt') + ' ' + new Date(updatedAt).toLocaleString())
+              : null,
         ]),
-        where !== ''
-          ? h('div', { key: 'where', style: S.verifyLabel }, `${t('prefWhere')} ${where}`)
-          : null,
-        updatedAt !== null
-          ? h('div', { key: 'when', style: S.verifyLabel }, `${t('prefUpdatedAt')} ${new Date(updatedAt).toLocaleString()}`)
-          : null,
       ])
     }
 
@@ -2620,6 +3685,9 @@ window.__ModuleLoader__.load({
       const task = state.task
       const ver = task ? verificationOf(state) : null
       if (!ver) return h('div', { style: S.muted }, t('noAudit'))
+      // 已人工处理的条目不再铺在审稿页的待处理列表里（右栏有单独的折叠区可查）。
+      const pendingItems = ver.items.filter(item => !isReviewedItem(item))
+      const pendingCount = pendingItems.length
       const summary = ver.summary ?? {}
       // 统计口径用上面那张标签表，别把 supported / unsupported 这些内部代号打给人看。
       const counters = [
@@ -2634,8 +3702,8 @@ window.__ModuleLoader__.load({
         h('div', { key: 'c', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
           counters.map(([label, value]) => h('span', { key: label, style: S.chip }, `${label} ${value}`))),
         h('div', { key: 'row', style: S.headerRow }, [
-          h('span', { key: 'n', style: ver.total > 0 ? S.auditHead : S.auditHeadClean },
-            ver.total > 0 ? `${t('verifyCount')} ${ver.total}` : t('verifyEmptyClean')),
+          h('span', { key: 'n', style: pendingCount > 0 ? S.auditHead : S.auditHeadClean },
+            pendingCount > 0 ? `${t('verifyCount')} ${pendingCount}` : t('verifyEmptyClean')),
           h('span', { key: 'g', style: S.grow }),
           typeof onOpenVerify === 'function'
             ? h('button', {
@@ -2643,10 +3711,10 @@ window.__ModuleLoader__.load({
               type: 'button',
               style: S.dockToggle,
               onClick: () => onOpenVerify(null),
-            }, `${t('verifyOpen')}${ver.total > 0 ? `（${ver.total}）` : ''}`)
+            }, `${t('verifyOpen')}${pendingCount > 0 ? `（${pendingCount}）` : ''}`)
             : null,
         ]),
-        h(VerifyList, { key: 'list', items: ver.items, t, compact: true, limit: 5 }),
+        h(VerifyList, { key: 'list', items: pendingItems, t, compact: true, limit: 5 }),
       ])
     }
 
@@ -2668,22 +3736,26 @@ window.__ModuleLoader__.load({
       const ver = task ? verificationOf(state) : null
       const pending = ver ? ver.total : 0
       const initialTab = useMemo(() => {
-        if (!task) return 'materials'
-        if (pending > 0) return 'audit'
+        if (!task) return compact ? 'methods' : 'materials'
+        // dock（compact）不再重复右侧栏的素材与审稿，默认落到草稿/提纲/方法。
+        if (!compact && pending > 0) return 'audit'
         if (task.draft) return 'draft'
         if (task.outline && task.outline.preview) return 'outline'
-        return 'materials'
-      }, [state])
+        return compact ? 'methods' : 'materials'
+      }, [state, compact])
       const [ownTab, setOwnTab] = useState(initialTab)
       const tab = typeof props.tab === 'string' ? props.tab : ownTab
-      const setTab = typeof props.setTab === 'function' ? props.setTab : setOwnTab
+      const setTab = typeof props.setTab === 'function' ? props.setTab : ownTab
 
       const tabs = [
-        { id: 'materials', label: `${t('materials')} ${state.materials ? state.materials.length : 0}` },
+        // dock 里不再重复「素材」页签：素材列表与上传统一在右侧栏「知识库」。
+        ...(compact ? [] : [{ id: 'materials', label: `${t('materials')} ${state.materials ? state.materials.length : 0}` }]),
         { id: 'methods', label: `${t('methods')} ${state.methods ? state.methods.length : 0}` },
         { id: 'outline', label: t('outline') },
         { id: 'draft', label: t('draft') },
-        { id: 'audit', label: pending > 0 ? `${t('audit')} ${pending}` : t('audit') },
+        // dock 里不再重复「审稿」页签：待核实条目统一在右侧栏「审查报告」看；
+        // 仅当右侧栏打不开、被迫降级时，外层才会把 tab 设为 audit / materials 就地展示。
+        ...(compact ? [] : [{ id: 'audit', label: pending > 0 ? `${t('audit')} ${pending}` : t('audit') }]),
       ]
 
       const body = {
@@ -2703,6 +3775,7 @@ window.__ModuleLoader__.load({
           key: item.id,
           type: 'button',
           style: S.tab(tab === item.id),
+          'data-tab': item.id,
           onClick: () => setTab(item.id),
         }, item.label))),
         h('div', { key: 'pane' }, body()),
@@ -2804,18 +3877,56 @@ window.__ModuleLoader__.load({
       }
 
       const cite = useCiteSheet(state, t)
+      const [notice, setNotice] = useState('')
 
       if (phase === 'preparing') return h(StatusCard, { t, message: t('loading'), raw: '' })
       if (!state) return h(StatusCard, { t, message: '', raw: blockText(block) })
 
       const task = state.task
       const pending = task ? verifyTotal(state) : 0
+      const step = task && Number.isInteger(task.step) ? task.step : stepIndexOf(task ? task.status : undefined)
+      const guidance = Array.isArray(state.guidance) ? state.guidance : []
+      const warnings = state.corpus && Array.isArray(state.corpus.warnings) ? state.corpus.warnings : []
+
+      // 摘要卡只做导航：知识库 / 审查报告归右侧栏，方法与写作产物归输入框上方 dock。
+      const openKb = () => {
+        if (openVerifyFor(props.sessionId, null, 'kb')) {
+          setNotice('')
+          return
+        }
+        setNotice(t('panelUnavailable'))
+        focusDock(props.sessionId, 'materials', t('panelUnavailable'))
+      }
+      const openAudit = () => {
+        if (openVerifyFor(props.sessionId, null, 'audit')) {
+          setNotice('')
+          return
+        }
+        setNotice(t('verifyUnavailable'))
+        focusDock(props.sessionId, 'audit', t('verifyUnavailable'))
+      }
+      const openArtifacts = () => {
+        const target = task && task.draft ? 'draft' : (task && task.outline && task.outline.preview ? 'outline' : 'methods')
+        focusDock(props.sessionId, target, '')
+      }
+      const openStep = (pane) => {
+        if (!pane) return
+        if (pane === 'materials') {
+          openKb()
+          return
+        }
+        if (pane === 'audit') {
+          openAudit()
+          return
+        }
+        focusDock(props.sessionId, pane, '')
+      }
 
       const header = h('div', { key: 'head', style: S.headerRow }, [
         h('span', {
           key: 'title',
           style: S.title,
-          title: task ? `${t('title')} · ${task.id}` : t('title'),
+          title: task ? t('title') + ' · ' + task.id : t('title'),
         }, t('title')),
         task
           ? h('span', { key: 'status', style: pillTone(task.status, S.pill) }, statusTextOf(task))
@@ -2826,27 +3937,50 @@ window.__ModuleLoader__.load({
             type: 'button',
             style: S.verifyChip('var(--dsw-alias-state-warn-primary, #b07a1e)'),
             title: t('verifyOpen'),
-            onClick: () => openVerifyFor(props.sessionId, null),
-          }, `${t('verifyCount')} ${pending}`)
+            onClick: openAudit,
+          }, t('verifyCount') + ' ' + pending)
           : null,
         h('span', { key: 'stats', style: S.muted },
-          `${state.corpus.materials} ${t('materials')} · ${state.corpus.paragraphs} ${t('paragraphs')} · ${state.corpus.images} ${t('images')}`),
-        // 卡片是「详细视图」：任务号留着，方便口头引用；输入框上方那条 dock 只做扫一眼。
+          state.corpus.materials + ' ' + t('materials') + ' · ' + state.corpus.paragraphs + ' ' + t('paragraphs') + ' · ' + state.corpus.images + ' ' + t('images')),
+        // 摘要卡保留任务号，方便在对话里口头引用。
         task ? h('span', { key: 'id', style: S.badge }, task.id) : null,
       ])
 
-      return h('div', { style: S.card, 'data-tool': TOOL_NAME }, [
+      return h('div', { style: S.card, 'data-tool': TOOL_NAME, 'data-workbench-summary': '' }, [
         header,
-        h(WorkbenchBody, {
-          key: 'b',
-          state,
-          t,
-          compact: false,
-          onOpenVerify: claimId => openVerifyFor(props.sessionId, claimId),
-          onCite: cite.openCite,
-          // 允许外部指定先看哪一页（默认仍按任务状态挑）
-          ...(typeof props.tab === 'string' ? { tab: props.tab } : {}),
-        }),
+        h('div', { key: 'summary', style: S.summaryBody }, [
+          h(StepBar, { key: 'steps', step, t, onPick: openStep }),
+          h('div', { key: 'actions', style: S.summaryActions, 'data-summary-actions': '' }, [
+            h('button', {
+              key: 'kb',
+              type: 'button',
+              style: S.dockToggle,
+              'data-card-action': 'kb',
+              onClick: openKb,
+            }, t('summaryOpenKb')),
+            h('button', {
+              key: 'audit',
+              type: 'button',
+              style: S.dockToggle,
+              'data-card-action': 'audit',
+              onClick: openAudit,
+            }, t('summaryOpenAudit')),
+            h('button', {
+              key: 'dock',
+              type: 'button',
+              style: S.dockToggle,
+              'data-card-action': 'dock',
+              onClick: openArtifacts,
+            }, t('summaryOpenDock')),
+          ]),
+          guidance.length > 0
+            ? h('div', { key: 'next', style: S.muted, 'data-card-guidance': '' }, t('next') + ' ' + guidance[0])
+            : null,
+          warnings.length > 0
+            ? h('div', { key: 'warn', style: S.muted }, t('warnings') + ' ' + warnings.join('；'))
+            : null,
+          notice ? h('div', { key: 'notice', style: S.muted, 'data-card-notice': '' }, notice) : null,
+        ]),
         cite.element,
       ])
     }
@@ -3069,6 +4203,71 @@ window.__ModuleLoader__.load({
         h('path', { key: 'pen', d: 'M4 20l3.2-.7 10.4-10.4a2 2 0 0 0 0-2.8l-1.7-1.7a2 2 0 0 0-2.8 0L2.7 14.8 2 18l.9 2z' }),
         h('path', { key: 'tip', d: 'M13.5 6.5l4 4' }),
       ])
+    }
+
+    /**
+     * 首页中间那一组：笔标 + 标题 + 副标题 + 四枚只展示的体裁标签。
+     *
+     * 这里只画内容，不画输入框：空白会话的真实输入框由宿主原生 composer 提供，
+     * 首页把它盖在原生对话的首屏上（见 WorkspaceView）。
+     */
+    function HomeHero(props) {
+      const t = (key) => {
+        const value = translateOf(props)(key)
+        return typeof value === 'string' ? value : key
+      }
+      const genres = String(t('homeGenres'))
+        .split('|')
+        .map(text => text.trim())
+        .filter(Boolean)
+      return h('div', { style: S.homeStack, 'data-writing-home-hero': '' }, [
+        h('span', {
+          key: 'mark',
+          style: S.homeMark,
+          'aria-hidden': 'true',
+        }, h(PanelIcon, { size: 22, active: true })),
+        h('h1', { key: 'title', style: S.homeTitle }, t('homeTitle')),
+        h('p', { key: 'sub', style: S.homeSub }, t('homeSub')),
+        h('div', { key: 'tags', style: S.homeTags, 'data-writing-home-tags': '' },
+          genres.map((genre, index) => h('span', {
+            key: 'tag-' + index,
+            style: S.homeTag,
+            'data-writing-home-tag': '',
+          }, genre))),
+      ])
+    }
+
+    /** 右侧栏工具轨图标：知识库（书）/ 审查报告（盾牌对勾）/ 个性化指令（滑杆）。 */
+    function PaneIcon({ name, size }) {
+      const s = typeof size === 'number' && size > 0 ? size : 17
+      const paths = {
+        kb: [
+          'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21z',
+          'M4 18.5A2.5 2.5 0 0 1 6.5 16H20',
+        ],
+        audit: [
+          'M12 3l7 3v5.5c0 4.2-2.8 7.6-7 9.5-4.2-1.9-7-5.3-7-9.5V6z',
+          'M9 12l2.2 2.2L15.2 10',
+        ],
+        pref: [
+          'M4 7h8', 'M16 7h4',
+          'M4 12h4', 'M12 12h8',
+          'M4 17h8', 'M16 17h4',
+          'M14 5v4', 'M10 10v4', 'M14 15v4',
+        ],
+      }[name] || []
+      return h('svg', {
+        width: s,
+        height: s,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.7,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        style: { display: 'block' },
+        'aria-hidden': 'true',
+      }, paths.map((d, index) => h('path', { key: String(index), d })))
     }
 
     /** 从 slot props 里取本地化函数：既支持 t 函数，也支持 { t } 形态。 */
@@ -3677,13 +4876,14 @@ window.__ModuleLoader__.load({
         const value = translateOf(props)(key)
         return typeof value === 'string' ? value : key
       }
-      const [notice, setNotice] = useState('')
       const [error, setError] = useState('')
       const [attempt, setAttempt] = useState(0)
       // 左列/欢迎页弹「选择目录」菜单时的状态：菜单本体是原生 workspace.picker factory
       // （已有工作区 + 添加工作区… → 系统目录选择器），锚点就是被点的那颗按钮。
       const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false)
       const workspacePickerAnchor = useRef(null)
+      // 自动开篇只做一次，避免列表还没刷新时反复 create。
+      const autoStartedRef = useRef(false)
       const openWorkspacePicker = (anchor) => {
         if (anchor) workspacePickerAnchor.current = anchor
         setWorkspacePickerOpen(true)
@@ -4076,32 +5276,6 @@ window.__ModuleLoader__.load({
         openBlankIn(target)
       }
 
-      const resumeLast = () => {
-        if (!canEmbed) {
-          // 嵌不进原生对话时（老宿主/预览），退回「跳过去」的老路：由 uiWorkspace 打开那一篇。
-          if (!ready || typeof props.onResume !== 'function') {
-            setError(t('homeResumeFailed'))
-            return
-          }
-          let ok = false
-          try {
-            ok = props.onResume() !== false
-          } catch {
-            ok = false
-          }
-          if (!ok) setError(t('homeResumeFailed'))
-          return
-        }
-        const remembered = rememberedSession()
-        const hit = remembered ? rows.find(row => row.id === remembered) : null
-        const recent = hit || rows.find(row => row.blank !== true) || rows[0] || null
-        if (!recent) {
-          setNotice(t('homeRecentEmpty'))
-          return
-        }
-        selectSession(recent.id)
-      }
-
       // 左列按工作区分组（原生侧栏的「按工作区」）：会话挂在各自工作区下面，
       // 组标题上的「＋」就在那个目录里开一篇。原生首屏那个「工作区」标签走
       // `openWorkspace`（会新建会话并把主视图切走），所以那个藏掉。
@@ -4116,91 +5290,124 @@ window.__ModuleLoader__.load({
           sessionIds: Array.isArray(item.sessionIds) ? item.sessionIds : [],
         }))
       const currentWorkspaceId = targetWorkspaceId(props.workspaceSnapshot, rows, selectedId)
+      // 一个写作会话都还没有时 targetWorkspaceId 拿不到参照会话。优先照宿主自己的兜底：
+      // 选「最近有会话」的工作区（不只看写作会话），再退到列表里第一个，不先弹目录选择。
+      const allSessions = sessionsOf()
+      const allSessionList = allSessions && allSessions.list && typeof allSessions.list.getSnapshot === 'function'
+        ? allSessions.list.getSnapshot()
+        : null
+      const recentHostWorkspaceId = (() => {
+        const items = props.workspaceSnapshot && Array.isArray(props.workspaceSnapshot.items)
+          ? props.workspaceSnapshot.items
+          : []
+        const byId = allSessionList && allSessionList.byId ? allSessionList.byId : null
+        if (!byId || items.length === 0) return ''
+        let selected = ''
+        let selectedTime = Number.NEGATIVE_INFINITY
+        for (const item of items) {
+          if (!item || typeof item.workspaceId !== 'string' || item.workspaceId === '') continue
+          let latest = Number.NEGATIVE_INFINITY
+          const ids = Array.isArray(item.sessionIds) ? item.sessionIds : []
+          for (const id of ids) {
+            const session = byId[id]
+            if (session) latest = Math.max(latest, Number(session.updatedAt) || 0)
+          }
+          if (latest === Number.NEGATIVE_INFINITY) {
+            const created = Date.parse(item.createdAt || '')
+            latest = Number.isFinite(created) ? created : Number.NEGATIVE_INFINITY
+          }
+          if (selected === '' || latest > selectedTime) {
+            selected = item.workspaceId
+            selectedTime = latest
+          }
+        }
+        return selected
+      })()
+      const firstWorkspaceId = (props.workspaceSnapshot && Array.isArray(props.workspaceSnapshot.items)
+        ? props.workspaceSnapshot.items.find(item =>
+          item && typeof item.workspaceId === 'string' && item.workspaceId !== '')
+        : null)
+      const autoWorkspaceId = currentWorkspaceId
+        || recentHostWorkspaceId
+        || (firstWorkspaceId ? firstWorkspaceId.workspaceId : '')
 
-      // 一进来就停在上一篇（原型里点进去就是对话）：没记住就落到最近一篇。
+      // 一进来就该看到能直接打字的原生输入框：
+      //   1. 有空白写作会话 → 先用它（不重复造空会话）；
+      //   2. 没有空白但有写过的 → 回到最近一篇；
+      //   3. 一个写作会话都没有、但已有工作区 → 自动开一篇空白。
+      // 没工作区时不自动开（宿主会落到 profile 目录），留首页按钮先选目录。
       useEffect(() => {
         if (selectedId || !canEmbed) return
-        if (!Array.isArray(rows) || rows.length === 0) return
-        const recent = rows.find(row => row.blank !== true) || rows[0]
-        if (!recent) return
-        setSelectedId(recent.id)
-        rememberSelected(recent.id)
-      }, [selectedId, canEmbed, rows.length])
-
-      const revalidate = () => {
-        try {
-          window.localStorage.removeItem(CACHE_KEY)
-          setNotice(t('homeRevalidateDone'))
-        } catch {
-          setNotice(t('homeRevalidateFailed'))
+        if (!Array.isArray(rows)) return
+        if (rows.length === 0) {
+          if (!autoWorkspaceId || autoStartedRef.current) return
+          autoStartedRef.current = true
+          openBlankIn(autoWorkspaceId)
+          return
         }
-      }
+        const blank = rows.find(row => row && row.blank === true)
+        const recent = rows.find(row => row && row.blank !== true) || rows[0]
+        const next = blank || recent
+        if (!next) return
+        setSelectedId(next.id)
+        rememberSelected(next.id)
+        rememberWritingSession(next.id)
+      }, [selectedId, canEmbed, rows.length, autoWorkspaceId])
 
-      // 没有选中会话时（第一次进来 / 全归档了）：照原生首屏排一版欢迎页。
-      // 五步与素材提示收成轻量两行，不再铺成卡片列表。
+      // 没有选中会话时（第一次进来 / 工作区还没就绪）：展示同一组首页标题与体裁。
+      // 有工作区时上面的 effect 会自动开篇，空白会话的首屏会把这一组盖在原生 composer 上；
+      // 这里只在还没有可自动开篇的环境（老宿主、没工作区）里兜底。
       const welcomeCenter = h('div', { key: 'center', style: S.wsCenter }, [
         h('div', { key: 'welcome', style: S.welcome, 'data-writing-home': '', 'data-writing-welcome': '' }, [
-          h('div', { key: 'stack', style: S.welcomeStack }, [
-            h('span', { key: 'mark', style: S.welcomeMark, 'aria-hidden': true }, h(PanelIcon, { size: 30, active: true })),
-            h('h1', { key: 'h', style: S.welcomeTitle }, t('homeTitle')),
-            h('p', { key: 'sub', style: S.welcomeSub }, t('homeSub')),
-            h('div', { key: 'actions', style: S.welcomeActions }, [
-              h('button', {
-                key: 'resume',
-                type: 'button',
-                style: S.homeGhost,
-                title: t('homeResumeHint'),
-                onClick: resumeLast,
-              }, t('homeResume')),
-              h('button', {
-                key: 'new',
-                type: 'button',
-                style: S.welcomeCta,
-                title: t('homeNewHint'),
-                onClick: (event) => createSession(event && event.currentTarget),
-              }, t('homeNew')),
-            ]),
-            h('p', { key: 'hint', style: S.welcomeHint }, t('welcomeHint')),
-            h('p', { key: 'collect', style: S.welcomeCollect }, t('welcomeCollect')),
-            notice ? h('div', { key: 'notice', style: S.homeNotice }, notice) : null,
-            error ? h('div', { key: 'error', style: S.homeError }, error) : null,
-            h('div', { key: 'foot', style: S.welcomeFoot }, [
-              h('button', {
-                key: 'revalidate',
-                type: 'button',
-                style: S.homeGhost,
-                title: t('homeRevalidateHint'),
-                onClick: revalidate,
-              }, t('homeRevalidate')),
-              h('span', { key: 'note', style: S.welcomeCollect }, t('homeFoot')),
-            ]),
-            ready
-              ? null
-              : h('div', { key: 'foot-fail', style: S.welcomeFoot }, [
-                h('span', { key: 'm', style: S.homeError }, t('enterFailed')),
-                h('button', {
-                  key: 'retry',
-                  type: 'button',
-                  style: S.homeGhost,
-                  onClick: () => setAttempt(value => value + 1),
-                }, t('retry')),
-              ]),
+          h(HomeHero, { key: 'hero', t }),
+          h('div', { key: 'actions', style: S.welcomeActions }, [
+            h('button', {
+              key: 'new',
+              type: 'button',
+              style: S.welcomeCta,
+              title: t('homeNewHint'),
+              onClick: (event) => createSession(event && event.currentTarget),
+            }, t('homeNew')),
           ]),
+          error ? h('div', { key: 'error', style: S.homeError }, error) : null,
+          ready
+            ? null
+            : h('div', { key: 'foot-fail', style: S.welcomeFoot }, [
+              h('span', { key: 'm', style: S.homeError }, t('enterFailed')),
+              h('button', {
+                key: 'retry',
+                type: 'button',
+                style: S.homeGhost,
+                onClick: () => setAttempt(value => value + 1),
+              }, t('retry')),
+            ]),
         ]),
       ])
 
-      // 空白会话 = 刚「＋ 新建」出来的那一篇：中列照原生首屏渲染（logo + 大字标题 +
-      // 输入框居中），而不是一条什么都没有的对话。工作区没挂上时原生会禁用输入框，
+      // 空白会话 = 刚「＋ 新建」出来的那一篇：中列照原生首屏相位（输入框居中），标题/体裁
+      // 由插件盖在上面，而不是一条什么都没有的对话。工作区没挂上时原生会禁用输入框，
       // 这种情况下留在 active（输入框贴底但能直接打字），不摆一个不能输入的框上来。
       const selectedRow = selectedId ? (rows.find(row => row && row.id === selectedId) || null) : null
       const welcomeMode = Boolean(selectedRow && selectedRow.blank === true)
         && heroComposerReady(selectedRow, props.workspaceSnapshot)
+      // 首屏的标题与体裁由插件画，输入框/工作区标签/dock 还是原生的：这块只做视觉覆盖，
+      // 不拦指针，用户照样能点进下面的原生 composer。
+      const homeOverlay = welcomeMode
+        ? h('div', {
+          key: 'home',
+          style: S.homeOverlay,
+          'data-writing-home': '',
+          'data-writing-home-overlay': '',
+        }, h(HomeHero, { key: 'hero', t }))
+        : null
 
       // 中列：选中了会话就是原生对话（空白会话走首屏），否则是欢迎页。
       let center = welcomeCenter
       if (canEmbed && reference) {
-        center = h('div', { key: 'conv', style: S.wsCenter, 'data-ws-conv': '' }, [
-          // 把「现在嵌的是哪一篇」传下去：输入框上方那条工作台靠它认会话。
+        // 首页标题/体裁块放在原生首屏上方、参与正常流；空白会话才出现。
+        const centerChildren = welcomeMode ? [homeOverlay] : []
+        // 把「现在嵌的是哪一篇」传下去：输入框上方那条工作台靠它认会话。
+        centerChildren.push(
           h(EMBED_SESSION_CONTEXT.Provider, { key: 'session', value: selectedId },
             h(props.SessionProvider, { key: selectedId, session: reference },
               h('div', {
@@ -4209,7 +5416,8 @@ window.__ModuleLoader__.load({
                 'data-ws-conv-root': '',
                 'data-phase': welcomeMode ? 'hero' : 'active',
               }, props.renderSlot(CONV_SLOT, welcomeMode ? { welcome: true } : {})))),
-        ])
+        )
+        center = h('div', { key: 'conv', style: S.wsCenter, 'data-ws-conv': '' }, centerChildren)
       }
 
       const right = h('div', { key: 'right', style: { ...S.wsRight, width: rightWidth }, 'data-ws-column': 'review' }, [
@@ -4217,7 +5425,7 @@ window.__ModuleLoader__.load({
       ])
 
       return h('div', {
-        style: S.workspace,
+        style: { ...S.workspace, paddingTop: workspaceTopPadding() },
         'data-writing-workspace': '',
         'data-home-attempt': attempt,
         'data-ws-selected': selectedId || '',
@@ -4309,7 +5517,7 @@ window.__ModuleLoader__.load({
 
     /**
      * 会话里的常驻工作台：贴在输入框上方的整宽面板。
-     * 只在「宣传写作专家」会话出现，默认收起；展开后可看素材/方法/提纲/草稿/审稿。
+     * 只在「宣传写作专家」会话出现，默认收起；展开后可看方法/提纲/草稿，素材与审稿在整页工作台右列。
      */
     function WorkbenchDock(props) {
       const t = (key) => {
@@ -4343,6 +5551,30 @@ window.__ModuleLoader__.load({
         }
       }, [sessionId, preset])
 
+      // 对话内摘要卡 / 步骤条发来的聚焦请求：展开 dock 并切到指定页签（或降级页）。
+      useEffect(() => {
+        const onFocus = (event) => {
+          const detail = event && event.detail ? event.detail : null
+          if (!detail) return
+          if (detail.sessionId && detail.sessionId !== sessionId) return
+          setOpen(true)
+          if (typeof detail.tab === 'string' && detail.tab) setTab(detail.tab)
+          setNotice(typeof detail.notice === 'string' ? detail.notice : '')
+        }
+        try {
+          window.addEventListener(DOCK_FOCUS_EVENT, onFocus)
+        } catch {
+          /* 无事件环境时不影响 dock 其它交互。 */
+        }
+        return () => {
+          try {
+            window.removeEventListener(DOCK_FOCUS_EVENT, onFocus)
+          } catch {
+            /* 同上。 */
+          }
+        }
+      }, [sessionId])
+
       // 写作会话才显示。preset 投影暂不可用时，退回到「本会话有工作台快照」或
       // 「本插件记下的写作会话」这两条证据——内嵌原生对话时投影可能还没到。
       const knownWriting = isKnownWritingSession(sessionId)
@@ -4355,17 +5587,11 @@ window.__ModuleLoader__.load({
       const task = state ? state.task : null
       const corpus = state && state.corpus ? state.corpus : null
       const pending = state ? verifyTotal(state) : 0
-      // 其他在写的文章：Host 在 v3 payload 里带 session_id，才能一键跳回那个会话。
-      // 直接列出来（最多 3 条），不做折叠——用户要的就是「像会话一样切换」。
-      const othersAll = state && Array.isArray(state.tasks) ? state.tasks : []
-      const unbound = othersAll.filter(entry => !entry.session_id)
-      const others = othersAll.slice(0, 3)
-      const onNew = typeof props.onNew === 'function' ? props.onNew : null
-      const onOpenSession = typeof props.onOpenSession === 'function' ? props.onOpenSession : null
+      // 其他在写的文章统一由左侧「写作会话」栏承担：dock 不再重复列新建入口与篇目列表。
 
       // 点「待核实 N」：优先开右侧栏；打不开就地展开审稿页，并说明原因。
       const showVerification = (claimId) => {
-        if (openVerifyFor(sessionId, claimId)) {
+        if (openVerifyFor(sessionId, claimId, 'audit')) {
           setNotice('')
           return
         }
@@ -4374,10 +5600,25 @@ window.__ModuleLoader__.load({
         setNotice(t('verifyUnavailable'))
       }
 
-      // 点步骤条上的一步：展开工作台并切到那一步的产物。第 1 步没有单独的面板，
-      // 落到素材页（「明确任务」的产物就是素材范围与文体）。
+      // 点步骤条上的一步：去它唯一的归属面板。
+      // 第 1/2 步（明确任务/收集素材）→ 右侧栏「知识库」；第 3/4 步 → dock 的提纲/草稿；
+      // 第 5 步（征求意见）→ 右侧栏「审查报告」。右侧栏打不开时才就地展开降级页。
       const openStep = (pane) => {
         if (!pane) return
+        if (pane === 'materials') {
+          if (openVerifyFor(sessionId, null, 'kb')) {
+            setNotice('')
+            return
+          }
+          setOpen(true)
+          setTab('materials')
+          setNotice(t('panelUnavailable'))
+          return
+        }
+        if (pane === 'audit') {
+          showVerification(null)
+          return
+        }
         setOpen(true)
         setTab(pane)
       }
@@ -4417,17 +5658,6 @@ window.__ModuleLoader__.load({
             }, `${t('verifyCount')} ${pending}`)
             : null,
           h('span', { key: 'grow', style: S.grow }),
-          onNew
-            ? h('button', {
-              key: 'new',
-              type: 'button',
-              style: S.dockToggle,
-              title: t('newArticleHint'),
-              onClick: () => {
-                if (!onNew()) setNotice(t('newArticleFailed'))
-              },
-            }, t('newArticle'))
-            : null,
           h('button', {
             key: 'toggle',
             type: 'button',
@@ -4445,39 +5675,8 @@ window.__ModuleLoader__.load({
           task && task.no_sources
             ? h('span', { key: 'nosrc', style: S.chip }, t('noSourcesTask'))
             : null,
-          othersAll.length > 0
-            ? h('span', { key: 'others', style: S.chip }, `${t('othersToggle')} ${othersAll.length}`)
-            : null,
         ]),
         notice ? h('div', { key: 'notice', style: S.muted }, notice) : null,
-        !task && unbound.length > 0
-          ? h('div', { key: 'adopt', style: S.muted, 'data-adopt-hint': unbound.map(entry => entry.id).join(',') },
-            `${t('adoptHint')} ${unbound.map(entry => entry.id).join('、')}（${t('adoptHowTo')}）`)
-          : null,
-        others.length > 0
-          ? h('div', { key: 'others', style: S.dockBody }, others.map(entry => h('div', {
-            key: entry.id,
-            style: S.othersRow,
-            'data-other-task': entry.id,
-          }, [
-            h('span', { key: 'status', style: S.othersStatus }, [
-              h('span', { key: 'd', style: S.wsStatusDot(entry.status) }),
-              statusTextOf(entry) || '',
-            ]),
-            h('span', { key: 'title', style: S.othersTitle, title: `${entry.id} · ${entry.title || ''}` }, entry.title || '—'),
-            h('span', { key: 'grow', style: S.grow }),
-            entry.session_id && onOpenSession
-              ? h('button', {
-                key: 'open',
-                type: 'button',
-                style: S.dockToggle,
-                onClick: () => {
-                  if (!onOpenSession(entry.session_id)) setNotice(t('openSessionFailed'))
-                },
-              }, t('othersOpen'))
-              : h('span', { key: 'unbound', style: S.muted }, t('othersUnbound')),
-          ])))
-          : null,
         open
           ? h('div', { key: 'body', style: S.dockBody }, [
             state
@@ -4517,10 +5716,27 @@ window.__ModuleLoader__.load({
         return typeof value === 'string' ? value : key
       }
       const sessionId = props.sessionId
+      let tabParams = null
+      if (typeof props.useTabInfo === 'function') {
+        try {
+          const info = props.useTabInfo()
+          tabParams = info && info.tab && info.tab.navigation ? info.tab.navigation.params : null
+        } catch {
+          tabParams = null
+        }
+      }
+      const requestedPane = tabParams && (tabParams.entry === 'kb' || tabParams.entry === 'audit' || tabParams.entry === 'pref')
+        ? tabParams.entry
+        : null
       const [cached, setCached] = useState(() => loadSnapshot(sessionId))
       const [filter, setFilter] = useState('all')
-      // 右栏三入口：默认停在「审查报告」，和会前行为一致；可被外部指定（离线预览/深链接）。
-      const [pane, setPane] = useState(() => (typeof props.initialPane === 'string' ? props.initialPane : 'audit'))
+      // 右侧栏工具：默认停在「审查报告」，和会前行为一致；可被外部指定（离线预览/深链接/卡片入口）。
+      const [pane, setPane] = useState(() => (typeof props.initialPane === 'string' ? props.initialPane : (requestedPane || 'audit')))
+      // 三个工具各自的二级菜单：一次只显示一个子视图，避免右栏纵向堆太长。
+      const initialSub = typeof props.initialSubTab === 'string' ? props.initialSubTab : ''
+      const [kbTab, setKbTab] = useState(() => (initialSub === 'shared' ? 'shared' : 'materials'))
+      const [auditTab, setAuditTab] = useState(() => (initialSub === 'processed' ? 'processed' : 'pending'))
+      const [prefTab, setPrefTab] = useState(() => (initialSub === 'word' ? 'word' : 'style'))
 
       useEffect(() => {
         const refresh = () => setCached(loadSnapshot(sessionId))
@@ -4554,29 +5770,26 @@ window.__ModuleLoader__.load({
           })
       }
 
-      // 打开页签时带的 params.focus：点某一条进来就高亮那一条。
-      let focusId = null
-      if (typeof props.useTabInfo === 'function') {
-        try {
-          const info = props.useTabInfo()
-          const params = info && info.tab && info.tab.navigation ? info.tab.navigation.params : null
-          if (params && typeof params.focus === 'string') focusId = params.focus
-        } catch {
-          focusId = null
-        }
-      }
+      // 打开页签时带的 params.focus：点某一条进来就高亮那一条；params.entry 指定先看哪一格。
+      const focusId = tabParams && typeof tabParams.focus === 'string' ? tabParams.focus : null
+      useEffect(() => {
+        if (requestedPane) setPane(requestedPane)
+      }, [requestedPane, sessionId])
 
       const state = cached ? cached.state : null
       const task = state ? state.task : null
       const ver = task ? verificationOf(state) : null
       const items = ver ? ver.items : []
+      // 已人工处理（已确证 / 仍存疑 / 已忽略）的条目收进「已人工处理」折叠区，不占待处理列表与筛选计数。
+      const pendingItems = items.filter(item => !isReviewedItem(item))
+      const processedItems = items.filter(item => isReviewedItem(item))
       // 筛选计数按**实际列出的条目**统计：Host 的 counts 是审计口径（分母是全部主张），
       // 与这里能展开的条目不是一回事，混用会出现「chip 显示 0 条、下面却列着 3 条」。
-      const valueOf = (kind) => items.filter(item => kindOf(item) === kind).length
+      const valueOf = (kind) => pendingItems.filter(item => kindOf(item) === kind).length
 
       const filters = [
         // 「全部」是本版审计列出的总条数；右边那个红色数字才是「还没处理完的」。
-        { id: 'all', label: t('verifyFilterAll'), count: ver === null || ver === undefined ? 0 : (typeof ver.all === 'number' ? ver.all : ver.total) },
+        { id: 'all', label: t('verifyFilterAll'), count: pendingItems.length },
         ...VERIFY_KINDS.map(kind => ({
           id: kind,
           label: t(VERIFY_LABEL[kind]),
@@ -4587,8 +5800,8 @@ window.__ModuleLoader__.load({
       const head = h('div', { key: 'head', style: S.verifyHead }, [
         h('span', { key: 'title', style: S.verifyTitleText },
           pane === 'kb' ? t('kbTitle') : pane === 'pref' ? t('prefTitle') : t('verifyTitle')),
-        pane === 'audit' && ver && ver.total > 0
-          ? h('span', { key: 'n', style: S.verifyChip(verifyTone(valueOf('conflict') > 0 ? 'conflict' : 'partial')) }, String(ver.total))
+        pane === 'audit' && ver && pendingItems.length > 0
+          ? h('span', { key: 'n', style: S.verifyChip(verifyTone(valueOf('conflict') > 0 ? 'conflict' : 'partial')) }, String(pendingItems.length))
           : null,
         pane === 'kb' && state && Array.isArray(state.materials)
           ? h('span', { key: 'm', style: S.verifyChip(verifyTone('issue')) }, String(state.materials.length))
@@ -4603,69 +5816,100 @@ window.__ModuleLoader__.load({
         cached ? `${t('snapshotAt')} ${new Date(cached.at).toLocaleString()}` : null,
       ].filter(Boolean)
 
-      // 右栏三个入口：知识库 / 审查报告 / 个性化指令。
-      // 做成一条分段控件（原生就是这种「一格一个、选中那格浮起来」的样子），
-      // 原来的副标题折进 tooltip，窄右栏里也读得全。
-      const entriesRow = h('div', { key: 'entries', style: S.entries }, [
-        h('button', {
-          key: 'kb',
-          type: 'button',
-          style: S.entry(pane === 'kb', false),
-          'data-entry': 'kb',
-          title: t('entryKbSub'),
-          onClick: () => setPane('kb'),
-        }, h('span', { key: 'n', style: S.entryName }, t('entryKb'))),
-        h('button', {
-          key: 'audit',
-          type: 'button',
-          style: S.entry(pane === 'audit', false),
-          'data-entry': 'audit',
-          title: t('entryAuditSub'),
-          onClick: () => setPane('audit'),
-        }, [
-          h('span', { key: 'n', style: S.entryName }, t('entryAudit')),
-          ver && ver.total > 0
-            ? h('span', { key: 'c', style: S.entryCount }, String(ver.total))
+      // 右栏工具轨（像浏览器右侧栏）：知识库 / 审查报告 / 个性化指令竖排在左侧窄轨，
+      // 右边只展开当前工具；每个工具内部再用二级分段菜单一次只显示一个子视图。
+      const railBadge = {
+        kb: state && Array.isArray(state.materials) ? state.materials.length : 0,
+        audit: pendingItems.length,
+        pref: 0,
+      }
+      const railItems = [
+        { id: 'kb', label: t('entryKb'), hint: t('entryKbSub'), icon: 'kb' },
+        { id: 'audit', label: t('entryAudit'), hint: t('entryAuditSub'), icon: 'audit' },
+        { id: 'pref', label: t('entryPref'), hint: t('entryPrefSub'), icon: 'pref' },
+      ]
+      const rail = h('nav', {
+        key: 'rail',
+        style: S.sideRail,
+        'data-panel-rail': '',
+        'aria-label': t('panelTools'),
+      }, railItems.map(item => h('button', {
+        key: item.id,
+        type: 'button',
+        style: S.sideRailBtn(pane === item.id),
+        'data-entry': item.id,
+        'data-rail-entry': item.id,
+        'aria-pressed': pane === item.id,
+        'aria-label': `${item.label} · ${item.hint}`,
+        title: `${item.label} · ${item.hint}`,
+        onClick: () => setPane(item.id),
+      }, [
+        h('span', { key: 'i', style: S.sideRailIcon }, [
+          h(PaneIcon, { key: 'ic', name: item.icon }),
+          railBadge[item.id] > 0
+            ? h('span', { key: 'b', style: S.sideRailBadge }, String(railBadge[item.id]))
             : null,
         ]),
-        h('button', {
-          key: 'pref',
-          type: 'button',
-          style: S.entry(pane === 'pref', false),
-          'data-entry': 'pref',
-          title: t('entryPrefSub'),
-          onClick: () => setPane('pref'),
-        }, h('span', { key: 'n', style: S.entryName }, t('entryPref'))),
+        h('span', { key: 'l', style: S.sideRailLabel }, item.label),
+      ])))
+
+      const subTabs = (group, items, current, onPick) => h('div', {
+        key: 'subtabs',
+        style: S.subTabs,
+        role: 'tablist',
+        'data-subtabs': group,
+      }, items.map(item => h('button', {
+        key: item.id,
+        type: 'button',
+        role: 'tab',
+        style: S.subTab(current === item.id),
+        'data-subtab': item.id,
+        'aria-selected': current === item.id,
+        onClick: () => onPick(item.id),
+      }, item.label)))
+
+      const frame = children => h('div', { style: S.sideShell, 'data-verify-panel': '' }, [
+        rail,
+        h('div', { key: 'main', style: S.sideMain }, children),
       ])
 
-      const frame = children => h('div', { style: S.verifyPanel }, [entriesRow, ...children])
-
       if (pane === 'kb') {
+        const materialCount = state && Array.isArray(state.materials) ? state.materials.length : 0
         return frame([
           head,
-          h('div', { key: 'body', style: S.verifyScroll }, [
-            // 加素材放在列表上面：知识库这一页的第一件事就是「怎么把材料放进来」。
-            h(MaterialUploader, {
-              key: 'up',
-              t,
-              onImported: refreshFromHost,
-              initialPaste: props.initialPaste === true,
-            }),
-            state
-              ? h(MaterialsPane, { key: 'm', state, t })
-              : h('div', { key: 'e', style: S.verifyEmpty }, t('verifyNoSnapshot')),
-          ]),
-          h('div', { key: 'foot', style: S.verifyFooter }, t('verifyFooter')),
+          subTabs('kb', [
+            { id: 'materials', label: `${t('kbSubLocal')} ${materialCount}` },
+            { id: 'shared', label: t('kbSharedTitle') },
+          ], kbTab, setKbTab),
+          h('div', { key: 'body', style: S.verifyScroll }, kbTab === 'shared'
+            // 共享知识库先占位等接口，单独一屏；本地素材与上传放在另一屏。
+            ? [h(SharedKbPlaceholder, { key: 'shared', t })]
+            : [
+              // 加素材放在列表上面：本地素材这一屏的第一件事是「怎么把材料放进来」。
+              h(MaterialUploader, {
+                key: 'up',
+                t,
+                onImported: refreshFromHost,
+                initialPaste: props.initialPaste === true,
+              }),
+              state
+                ? h(MaterialsPane, { key: 'm', state, t })
+                : h('div', { key: 'e', style: S.verifyEmpty }, t('verifyNoSnapshot')),
+            ]),
         ])
       }
 
       if (pane === 'pref') {
         return frame([
           head,
-          h('div', { key: 'body', style: S.verifyScroll }, [
-            h(PreferencesEditor, { key: 'pref', t }),
-          ]),
-          h('div', { key: 'foot', style: S.verifyFooter }, t('verifyFooter')),
+          subTabs('pref', [
+            { id: 'style', label: t('prefStyleTitle') },
+            { id: 'word', label: t('prefWordTitle') },
+          ], prefTab, setPrefTab),
+          h('div', { key: 'body', style: S.verifyScroll, 'data-pref-stack': '' },
+            prefTab === 'word'
+              ? h(WordFormatCard, { key: 'word', t })
+              : h(PreferencesEditor, { key: 'pref', t })),
         ])
       }
 
@@ -4693,27 +5937,51 @@ window.__ModuleLoader__.load({
         ])
       }
 
-      const visible = filter === 'all' ? items : items.filter(item => kindOf(item) === filter)
+      const visible = filter === 'all' ? pendingItems : pendingItems.filter(item => kindOf(item) === filter)
 
       return frame([
         head,
-        meta.length > 0 ? h('div', { key: 'meta', style: S.verifyLabel }, meta.join(' · ')) : null,
-        h('div', { key: 'filters', style: S.verifyFilters }, filters
-          .filter(item => item.id === 'all' || item.count > 0)
-          .map(item => h('button', {
-            key: item.id,
-            type: 'button',
-            style: S.verifyFilter(filter === item.id),
-            onClick: () => setFilter(item.id),
-          }, `${item.label} ${item.count}`))),
-        h('div', { key: 'list', style: S.verifyScroll }, [
-          visible.length > 0
-            ? h(VerifyList, { key: 'l', items: visible, t, focusId })
-            : h('div', { key: 'e', style: S.verifyEmpty }, ver.total === 0 ? t('verifyEmptyClean') : t('verifyOpenHint')),
-          ver.truncated ? h('div', { key: 'tr', style: S.verifyLabel }, t('verifyTruncated')) : null,
-          ver.legacy ? h('div', { key: 'lg', style: S.verifyLabel }, t('verifyEmptyNoAudit')) : null,
-        ]),
-        h('div', { key: 'how', style: S.verifyLabel }, t('verifyHowToUpdate')),
+        subTabs('audit', [
+          { id: 'pending', label: `${t('verifyCount')} ${pendingItems.length}` },
+          { id: 'processed', label: `${t('verifyProcessed')} ${processedItems.length}` },
+        ], auditTab, setAuditTab),
+        auditTab === 'processed'
+          ? null
+          : h('div', { key: 'filters', style: S.verifyFilters }, filters
+            .filter(item => item.id === 'all' || item.count > 0)
+            .map(item => h('button', {
+              key: item.id,
+              type: 'button',
+              style: S.verifyFilter(filter === item.id),
+              onClick: () => setFilter(item.id),
+            }, `${item.label} ${item.count}`))),
+        h('div', { key: 'list', style: S.verifyScroll }, auditTab === 'processed'
+          ? [
+            h('div', { key: 'hint', style: S.verifyProcessedHint }, t('verifyProcessedHint')),
+            processedItems.length > 0
+              ? h('div', { key: 'items', style: S.verifyProcessedList, 'data-processed-list': '' },
+                processedItems.map((item, index) => h(VerifyItem, {
+                  key: `processed-${item.id || 'x'}-${index}`,
+                  item,
+                  t,
+                  compact: false,
+                })))
+              : h('div', { key: 'e', style: S.verifyEmpty }, t('verifyProcessedEmpty')),
+          ]
+          : [
+            meta.length > 0 ? h('div', { key: 'meta', style: S.verifyLabel }, meta.join(' · ')) : null,
+            visible.length > 0
+              ? h(VerifyList, { key: 'l', items: visible, t, focusId })
+              : h('div', { key: 'e', style: S.verifyEmpty },
+                pendingItems.length === 0 && processedItems.length > 0
+                  ? t('verifyPendingNone')
+                  : (ver.total === 0 ? t('verifyEmptyClean') : t('verifyOpenHint'))),
+            ver.truncated ? h('div', { key: 'tr', style: S.verifyLabel }, t('verifyTruncated')) : null,
+            ver.legacy ? h('div', { key: 'lg', style: S.verifyLabel }, t('verifyEmptyNoAudit')) : null,
+          ]),
+        auditTab === 'pending'
+          ? h('div', { key: 'how', style: S.verifyLabel }, t('verifyHowToUpdate'))
+          : null,
         h('div', { key: 'foot', style: S.verifyFooter }, t('verifyFooter')),
       ])
     }
@@ -4989,11 +6257,7 @@ window.__ModuleLoader__.load({
         id: 'writing-workbench-dock',
         order: 15,
         locale: LOCALE_NS,
-      }, props => h(WorkbenchDock, {
-        ...props,
-        onNew: () => startNewArticle(ctx),
-        onOpenSession: sessionId => openArticleSession(ctx, sessionId),
-      })))
+      }, WorkbenchDock))
 
       // 3b) 新会话首屏的「工作区」选择菜单（原生 [📁 工作区 ▾] 按钮点开的那一层）。
       //     优先级 -1 高于自带的 0：写作工作台里选中目录后留在工作台开篇；别处仍按原生走。
@@ -5061,10 +6325,11 @@ window.__ModuleLoader__.load({
       // 5) 右侧栏「待核实条目」页签：类型注册在 sidebarRightTabs 上，
       //    body / title 挂在按类型 id 取内容的两个 slot 里。
       //    用 ctx.inject 取服务，右侧栏插件没装时这段整块跳过，卡片与 dock 照常可用。
-      runtime.openVerify = (sessionId, claimId) => {
+      runtime.openVerify = (sessionId, claimId, entry) => {
         const sidebar = ctx.get ? ctx.get('sidebarRight') : undefined
         if (!sidebar) return false
         const params = { focus: typeof claimId === 'string' && claimId ? claimId : null }
+        if (entry === 'kb' || entry === 'audit' || entry === 'pref') params.entry = entry
         // 打开后核对：会话没有挂载侧栏时 openTabIn 只是静默不做事，
         // 这里回读一次 tab 列表，确认真的开了，好让调用方走降级路径。
         const verifyOpened = () => {
@@ -5134,6 +6399,7 @@ window.__ModuleLoader__.load({
     const __ui = {
       CiteSheet,
       StepBar,
+      HomeHero,
       HomePanel,
       WorkspacePage,
       SessionsColumn,
@@ -5153,6 +6419,9 @@ window.__ModuleLoader__.load({
       timeAgoOf: timeAgoOf,
       // 预览与测试要按真实样式渲染（hover 才出现的行内按钮只有靠这张表才看得见）。
       __styles: CONV_STYLES,
+      // 文档格式识别入口：预览/测试可直接验证 .docx 解析结果（Host 不会调用）。
+      recognizeWordDocument,
+      relativeLibraryPath,
     }
     const api = { apply, inject, __ui }
     if (typeof exports === 'object' && exports !== null) {

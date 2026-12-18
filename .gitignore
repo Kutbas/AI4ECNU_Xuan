@@ -24,6 +24,13 @@ docs/tmp-*.png
 # 预览渲染的产物：node tools/preview-workbench.mjs 现场生成，不提交
 docs/screenshots/workbench.html
 
+# 交互预览的构建产物、模拟素材库与截图产物
+/preview/dist/
+/preview/.sim/
+/preview/.snapshots/
+/preview/site/
+/preview/.export-tmp/
+
 # 系统文件
 .DS_Store
 Thumbs.db

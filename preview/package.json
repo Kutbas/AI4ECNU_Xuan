@@ -1,0 +1,19 @@
+{
+  "name": "writing-workbench-preview",
+  "private": true,
+  "type": "module",
+  "description": "写作工作台完整界面交互预览（TypeScript 源码 + 真实 core 驱动的整套流程模拟）",
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "watch": "tsc -w -p tsconfig.json",
+    "start": "npm run build && node dist/server.js",
+    "preview": "npm run start",
+    "export-static": "npm run build && node dist/export-static.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

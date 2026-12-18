@@ -8,10 +8,10 @@
 
 | 项 | 值 |
 | --- | --- |
-| 当前版本 | **0.10.0**（对外发布版，见[版本与发布](#版本与发布)） |
+| 当前版本 | **0.11.0**（对外发布版，见[版本与发布](#版本与发布)） |
 | 形态 | DSH 插件：Host 工具 + Client 界面 + Agent 预设，零运行时依赖、零网络请求 |
 | 运行环境 | EduWork / DSH 0.2.x、Node 24.x、Windows（其他平台未验证） |
-| 测试 | `node tests/run-all.mjs` → 187 项 |
+| 测试 | `node tests/run-all.mjs` → 195 项 |
 | 素材 | **仓库不带任何素材**，材料由使用者自己导入（见[素材库](#素材库插件不预置仓库不收录)） |
 
 ## 它解决什么问题
@@ -63,11 +63,12 @@
 
 ### Client：界面（`lib/client.js`）
 
-- **侧栏图标 → 进入页 → 会话**：点图标回到「你那篇文章」所在会话（当前会话是写作会话就什么都不做；否则依次找上次的、最近更新的、可复用的空白写作会话，最后才新建）；
-- **会话内常驻工作台**（`conversation.input.dock`）：收起时一行摘要（状态 + `待核实 N` + 素材数 + 任务号 + `＋ 新建一篇`），展开是素材/方法/提纲/草稿/审稿五个页签；
+- **侧栏图标 → 整页写作工作台**：左列是「写作会话」（按工作区分组，可收起、拖宽、归档与撤销），中列嵌原生对话与输入框，右列是知识库 / 审查报告 / 个性化指令的工具轨；
+- **新会话首屏**：插件的笔标、大标题、副标题与四枚体裁标签，搭配原生工作区标签与原生输入框；空白写作会话一进来就能直接打字；
+- **会话内常驻工作台**（`conversation.input.dock`）：保留五步进度与当前任务摘要；展开后看方法 / 提纲 / 草稿，素材与审稿分别归右栏；
 - **对话内卡片**：`writing_workbench` 卡片 + 五张流程卡片，读工具输出里的 `<writing_flow>` 即时刷新步骤条；
 - **右侧栏「待核实条目」面板**：逐条列主张、判定理由、证据摘录、来源锚点、处理建议与人工结论，可按「冲突待裁定 / 无出处 / 部分缺证 / 需人工确认」筛选；
-- **知识库与个性化指令**：右栏直接上传素材、粘贴正文，不经模型；「个性化指令」写口吻/称呼/句式禁忌，存 `<库>/runtime/preferences.md`，保存即生效、不用重启。
+- **知识库与个性化指令**：右栏直接上传素材、粘贴正文，不经模型，素材条目还能打开本地正文；「个性化指令」写口吻/称呼/句式禁忌，存 `<库>/runtime/preferences.md`，保存即生效、不用重启；Word 导出格式可从上传的 DOCX 识别并记住。
 
 一篇 = 一个会话；切换文章就是切换会话。
 
@@ -101,7 +102,8 @@
 │   ├── lib/client.js             # Client：卡片、侧栏、进入页、工作台、右侧栏面板
 │   ├── lib/core/                 # text/paths/bootstrap/corpus/search/methods/audit/tasks/import/workbench/api
 │   └── lib/assets/methods.default.json   # 内置方法库（只有方法论，不含素材）
-├── tests/                        # 187 项用例（进程内运行，避开沙箱子进程限制）
+├── preview/                      # 交互预览：TypeScript 外壳 + 浏览器里加载真实 client.js/core
+├── tests/                        # 195 项用例（进程内运行，避开沙箱子进程限制）
 ├── tools/                        # 本地预览渲染、原型服务
 ├── docs/                         # 架构导读、技术方案、兼容性实测、用户手册、分发与安装、改造清单
 ├── eval/                         # 评测结果与已知问题清单
@@ -190,15 +192,20 @@ node tests/workflow.test.mjs
 
 # 本地渲染客户端卡片（明暗两种主题），不需要启动 DSH
 node tools/preview-workbench.mjs     # 输出 docs/screenshots/workbench.html
+
+# 完整交互预览（真实 client.js + core，15 步流程模拟）
+cd preview
+npm install
+npm start                             # http://127.0.0.1:8788/
 ```
 
 三种情况都应该是绿的（都不会 `fail`）：
 
 | 环境 | 结果 | 说明 |
 | --- | --- | --- |
-| 有素材库 + 已备开发依赖 | `pass 187` | 完整回归 |
-| 有素材库、没装 dsh-tools | `pass 169 / skip 11` | `tests/host-contract.test.mjs` 的 11 项契约用例整体 skip |
-| 刚克隆，什么都没有 | `pass 118 / skip 62 / fail 0` | 56 项缺语料 + 11 项缺 dsh-tools（其中 5 项两项都缺，按缺语料计） |
+| 有素材库 + 已备开发依赖 | `pass 195` | 完整回归 |
+| 有素材库、没装 dsh-tools | `pass 184 / skip 11` | `tests/host-contract.test.mjs` 的 11 项契约用例整体 skip |
+| 刚克隆，什么都没有 | `pass 132 / skip 63 / fail 0` | 57 项缺语料 + 11 项缺 dsh-tools（其中 5 项两项都缺，按缺语料计） |
 
 依赖真实语料的用例会打印 `# 需要本地素材库：catalog/ 与 corpus/ 是使用者自己的材料，不随仓库分发`，**不会假绿**。想在克隆的仓库里跑全部用例，往仓库根目录导几篇材料即可（`material_import` 一次就会建库）。
 
@@ -228,7 +235,8 @@ node tests/run-all.mjs        # 不需要 npm install
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | **架构与代码导读**：分层、数据模型、状态机、审计规则、扩展点、已知技术债 |
 | [packages/writing-assistant/README.md](packages/writing-assistant/README.md) | 插件全貌：工具约束、界面结构、路由、安全边界、目录 |
 | [docs/TECHNICAL_PLAN.md](docs/TECHNICAL_PLAN.md) | 技术方案：架构决策、数据模型、禁止事项、验收口径 |
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 使用者视角：第一次怎么用、五种页签怎么读 |
+| [preview/README.md](preview/README.md) | 交互预览：浏览器里跑真实界面与 15 步流程 |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 使用者视角：第一次怎么用、界面怎么读 |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | 与上游 API 的实测出入（defineTool DSL、slot 键、右侧栏页签……） |
 | [docs/分发与安装.md](docs/分发与安装.md) | 打包、发全校版/内部版、发布前检查清单 |
 | [docs/UI-改造清单-20261127.md](docs/UI-改造清单-20261127.md) | 界面改造项与完成情况 |
@@ -237,10 +245,10 @@ node tests/run-all.mjs        # 不需要 npm install
 
 ## 版本与发布
 
-- 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.10.0**；
-- 发布编号接在上一轮试装包 `0.9.0` 之后：这一版是 `0.10.0`，不跳 `1.0`；日常行为变化升 `0.10.x`，下一次里程碑再升 `0.11.0`；
-- 分支：插件代码在 `main`；`v0.10.0` 是本次发布的标签，GitHub Release 附 `ecnu-dsh-writing-assistant-0.10.0.tgz` 与 `ecnu-writing-0.10.0.zip`；
-- 仓库里出现过的 `0.1.0` 是开发期重置编号；历史试装包 `0.1.0`–`0.9.0` 在仓库外（`dist/`）留档；
+- 版本号唯一来源：`packages/writing-assistant/package.json` 的 `version`，当前 **0.11.0**；
+- 发布编号接在上一轮 `0.10.0` 之后：这一版是 `0.11.0`，不跳 `1.0`；日常行为变化升 `0.11.x`，下一次里程碑再升 `0.12.0`；
+- 分支：插件代码在 `main`；`v0.11.0` 是本次发布的标签，GitHub Release 附 `ecnu-dsh-writing-assistant-0.11.0.tgz` 与 `ecnu-writing-0.11.0.zip`；
+- 仓库里出现过的 `0.1.0` 是开发期重置编号；历史试装包 `0.1.0`–`0.10.0` 在仓库外（`dist/`）留档；
 - 发布前照 [docs/分发与安装.md](docs/分发与安装.md) §八 的检查清单过一遍：`corpusRoot` 必须为空、包里不能出现 `catalog/` `corpus/`、默认方法库不能引用素材编号；
 - 更新已装插件必须**先移除再安装**（`remove_bundle` → `install_bundle` → 重启），同名包重复安装会返回 `already-installed`。
 

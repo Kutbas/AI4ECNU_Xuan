@@ -5,14 +5,16 @@
 一个包同时提供两侧能力：
 
 - **Host**（`lib/index.js`）：注册 13 个确定性工具，负责素材导入/检索、方法匹配、任务状态机、证据审计、逐条核查结论与导出；
-- **Client**（`lib/client.js`）：`tool.call.toolview` 的 `writing_workbench` 卡片与五张「流程」卡片（对话内）、`sidebar.panellist` 的侧栏图标、`main` 的进入页（点图标即进会话）、`conversation.input.dock` 的会话内常驻工作台，以及右侧栏「待核实条目」页签的类型与正文/标题（`sidebarRightTabs` + `sidebar.right.pane.tab` / `.title`）；
+- **Client**（`lib/client.js`）：`tool.call.toolview` 的 `writing_workbench` 卡片与五张「流程」卡片（对话内）、`sidebar.panellist` 的侧栏图标、`main` 的**整页写作工作台**（左会话 / 中可嵌入的原生对话 / 右知识库·审查报告·个性化指令）、`conversation.input.dock` 的会话内常驻工作台，以及右侧栏「待核实条目」页签的类型与正文/标题（`sidebarRightTabs` + `sidebar.right.pane.tab` / `.title`）；
 - **Preset**（`cordis.patch.yml` 的第二条 insert）：`ecnu-writing`「宣传写作专家」，新建会话可选，选中后首轮自动调用 `writing_workbench`。
 
 它**不改动 Agent loop**：起草、改写、判断都由 Agent 完成；插件只提供可复核的事实边界与流程约束。
 
+> **0.11.0 起的界面**：点侧栏的笔形图标打开**整页写作工作台**。左列是按工作区分组的写作会话，中列是原生对话与输入框，右列是知识库 / 审查报告 / 个性化指令的工具轨；素材上传、原文查看与待核实条目都在右列，不再塞进输入框上方的面板。
+
 ## 素材从哪来
 
-**插件包不带任何材料。** 每台机器第一次调用工具时自动建一个空库（默认 `%USERPROFILE%\Documents\EduWork\宣传写作素材库`），材料由使用者自己提供，三条通道：
+**插件包不带任何材料。** 每台机器第一次调用工具时自动建一个空库（默认 `%USERPROFILE%\Documents\EduWork\宣传写作素材库`），材料由使用者自己提供，四条通道：
 
 | 通道 | 用户怎么说 | 走哪个工具 |
 | --- | --- | --- |
@@ -31,7 +33,7 @@
 
 它怎么起作用：Host 在 `systemPrompt` 上注册一节 `writing:user-preferences`（order 450，紧跟人设之后），文本每次装配提示词都重新读盘，所以「保存 → 下一个模型步骤」就带着它。这一节自带限定语——**只约束怎么写，不提供任何事实**，涉及事实仍以素材库与用户原话为准；因为分节作用域是整个 profile，这句限定语也让别的预设不会被它带偏。
 
-页面上的四条路由（都在 `/writing-assistant/api` 下，同源、需通过 `connection.requestRejection` 的信任门）：
+页面上的五条路由（都在 `/writing-assistant/api` 下，同源、需通过 `connection.requestRejection` 的信任门）：
 
 | 路由 | 作用 |
 | --- | --- |
@@ -39,12 +41,13 @@
 | `GET /preferences` · `POST /preferences` | 读 / 写个性化指令（`{ text }`；空串 = 删文件） |
 | `POST /materials/text` | 粘一段正文进库（`{ title, text, category?, topics? }`） |
 | `POST /materials/file?name=` | 原始字节导入（文件名也可放 `x-writing-filename` 头） |
+| `GET /materials/document?source_id=` | 只读打开素材正文（右栏知识库里的「查看原文」） |
 
 没有 `webServer` 的 profile（纯 CLI）整块跳过，工具与提示词照常；页面调不到路由时提示「重启 EduWork 后就能用」，不把 404 甩给用户。
 
 ## 侧栏与会话（一篇 = 一个会话）
 
-侧栏多一个「宣传写作专家」图标。**点它就直接回到写作会话**，没有中间的召唤按钮。进入顺序（0.4.0 起）：
+侧栏多一个「宣传写作专家」图标。**点它打开整页写作工作台**，并自动进入写作会话。选会话的顺序（0.4.0 起；0.11.0 起外层是整页工作台）：
 
 1. 当前正打开的会话就是写作会话 → 什么都不做，不会把你弹到别处；
 2. 上次待过的写作会话还在 → 回到它（`ecnu-writing-workbench:last-session`）；
@@ -63,7 +66,7 @@ Host 侧靠 `exec.agent.session.id` 把任务锚定到会话：`writing_task cre
 
 - 只在「宣传写作专家」会话出现（按会话的 `agentPreset` 投影判断），普通会话里不显示；
 - 收起时是一行摘要：任务状态（中文，如「征求意见」）+ `待核实 N` + 素材数/段落数/图片数 + 当前任务号 + `＋ 新建一篇（新会话）`；空库时提示「空库 · 展开看怎么加材料」；
-- 展开后是五个页签（素材/方法/提纲/草稿/审稿），内容来自对话里最近一次 `writing_workbench` 结果（缓存键 `ecnu-writing-workbench:snapshot` 与 `ecnu-writing-workbench:snapshot:<sessionId>`；0.4.0 起严格按会话取，另一个会话快照里的 `session_id` 对不上就不显示，避免两篇串台）；空库时素材页顶部给出三条导入路径与库/导入箱的绝对路径（路径来自快照，客户端不自己拼）；
+- 展开后是**方法 / 提纲 / 草稿**三个页签，内容来自对话里最近一次 `writing_workbench` 结果（缓存键 `ecnu-writing-workbench:snapshot` 与 `ecnu-writing-workbench:snapshot:<sessionId>`；0.4.0 起严格按会话取，另一个会话快照里的 `session_id` 对不上就不显示，避免两篇串台）；**素材**与**审稿**自 0.11.0 起统一到右列的知识库 / 审查报告；只有右侧栏打不开而降级时，dock 才就地显示素材或审稿页；
 - 步骤条以 Host 给的 `task.step` / `task.status_label` 为准（0.8.0 起），五个会改状态的工具结果里都带 `<writing_flow>`，收到即写回快照——所以起草、审计、导出时步骤条不会停在旧位置；
 - 审稿页签在有未处理项时显示为「审稿 N」；
 - 没有快照时给提示，不伪造数据。
@@ -72,7 +75,7 @@ Host 侧靠 `exec.agent.session.id` 把任务锚定到会话：`writing_task cre
 
 ### 右侧栏「待核实条目」面板
 
-`待核实 N` 按钮（dock 摘要行、对话内工作台卡片头部、审稿页签里各有一个）点击后打开对话右侧栏的一个页签，逐条列待核实项：
+`待核实 N` 按钮（dock 摘要行、对话内工作台卡片头部、审查报告里各有一个）点击后打开对话右侧栏的一个页签，逐条列待核实项：
 
 | 组成 | 说明 |
 | --- | --- |
@@ -206,7 +209,7 @@ packages/writing-assistant/
 ├── cordis.patch.yml      # 插件插入声明
 ├── lib/
 │   ├── index.js          # Host：13 个工具
-│   ├── client.js         # Client：卡片 + 侧栏图标 + 进入页 + 会话内工作台 + 右侧栏待核实面板
+│   ├── client.js         # Client：卡片 + 侧栏图标 + 整页工作台 + 会话内工作台 + 右侧栏待核实面板
 │   ├── assets/
 │   │   └── methods.default.json   # 内置方法库（方法论文本，不含素材）
 │   └── core/             # text / paths / bootstrap / corpus / search / methods / audit / tasks / import / workbench

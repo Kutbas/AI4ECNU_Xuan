@@ -1,6 +1,6 @@
 {
   "name": "@ecnu/dsh-writing-assistant",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "华东师范大学「宣传材料智能写作工作台」——DeepSeek Harness / EduWork Host 工具 + Client UI 插件（自带素材导入、方法路由、提纲审批、草稿证据审计、双视图导出）",
   "keywords": [

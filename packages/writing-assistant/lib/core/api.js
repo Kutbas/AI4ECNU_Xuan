@@ -8,6 +8,7 @@
  *
  * 路由（都在 `/writing-assistant/api` 下）：
  *   GET  /state?session=<id>      工作台快照（与 writing_workbench 同一份 buildWorkbenchState）
+ *   GET  /materials/document?source_id=S001  只读查看本地素材正文（右栏知识库链接用）
  *   GET  /preferences             个性化指令原文
  *   POST /preferences             { text } 保存个性化指令
  *   POST /materials/text          { title, text, category?, topics? } 粘一段正文进库
@@ -22,12 +23,13 @@
 
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { extname, join, resolve as resolvePath } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 import { ensureLibrary } from './bootstrap.js'
 import { importDocument, importText, MAX_IMPORT_BYTES } from './import.js'
-import { resolveCorpusRoot } from './paths.js'
+import { loadMaterials } from './corpus.js'
+import { isInside, resolveCorpusRoot } from './paths.js'
 
 /** 路由前缀。页面用相对地址调，同源，不需要拼 origin。 */
 export const API_PREFIX = '/writing-assistant/api'
@@ -390,6 +392,46 @@ export function registerWritingApi(ctx, deps) {
         if (uploaded !== null) await rm(uploaded, { force: true }).catch(() => {})
       }
     },
+
+    /** 只读查看一篇本地素材的正文（右栏知识库里的素材链接，新标签打开）。 */
+    async materialDocument(req, res) {
+      if (rejected(req, res)) return
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendMethodNotAllowed(res, 'GET')
+        return
+      }
+      const sourceId = String(searchParamsOf(req).get('source_id') ?? '').trim()
+      if (!/^S\d{2,}$/.test(sourceId)) {
+        sendJson(res, 400, { ok: false, error: '缺少或非法的素材编号（source_id）' })
+        return
+      }
+      try {
+        const context = await deps.getContext(deps.config)
+        const materials = await loadMaterials(context.root)
+        const material = materials.find(item => item.source_id === sourceId)
+        if (!material) {
+          sendJson(res, 404, { ok: false, error: '素材库里没有这篇素材：' + sourceId })
+          return
+        }
+        const relative = String(material.normalized_path || '').trim()
+        if (relative === '') {
+          sendJson(res, 404, { ok: false, error: '这篇素材没有可查看的正文（缺少 normalized_path）' })
+          return
+        }
+        const target = resolvePath(context.root, relative)
+        if (!isInside(context.root, target)) {
+          sendJson(res, 403, { ok: false, error: '素材路径越界，拒绝读取' })
+          return
+        }
+        const text = await readFile(target, 'utf8')
+        res.statusCode = 200
+        res.setHeader('content-type', 'text/plain; charset=utf-8')
+        res.setHeader('cache-control', 'no-store')
+        res.end(req.method === 'HEAD' ? undefined : text)
+      } catch (error) {
+        sendJson(res, 500, { ok: false, error: reasonOf(error) })
+      }
+    },
   }
 
   /** 兜住 handler 里没预料到的异常：一定要回一个响应，不能让页面等到超时。 */
@@ -403,6 +445,7 @@ export function registerWritingApi(ctx, deps) {
 
   const table = [
     [`${API_PREFIX}/state`, guarded(routes.state)],
+    [`${API_PREFIX}/materials/document`, guarded(routes.materialDocument)],
     [`${API_PREFIX}/preferences`, guarded(routes.preferences)],
     [`${API_PREFIX}/materials/text`, guarded(routes.materialsText)],
     [`${API_PREFIX}/materials/file`, guarded(routes.materialsFile)],
